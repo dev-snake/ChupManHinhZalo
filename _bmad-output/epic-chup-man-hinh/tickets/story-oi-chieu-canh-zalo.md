@@ -45,4 +45,4 @@ Verify: Chủ dự án đọc okr1-results.md, đặt SnapVN cạnh Zalo thử v
 ## Notes
 
 - Decision: 2026-12-21 — Đo bằng ảnh thô và script; kết quả ở [okr1-results.md](okr1-results.md). Chỉnh cỡ chữ Chú thích 48 px, lề 5 px, dịch xuống 2 px, nền #F3F3C3 để khớp Zalo.
-- Open question: Chủ dự án duyệt kết quả đối chiếu (story có hitl).
+- Decision: 2026-12-21 — Chủ dự án duyệt kết quả đối chiếu OKR-1 (okr1-results.md).

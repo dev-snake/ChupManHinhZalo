@@ -3,7 +3,7 @@ title: 'S2 — Chú thích và Lưu (SnapVN)'
 type: feature
 ticket: '2'
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '920474844091f7ea7dfb4ebdc35b81eaa169f99a'
 route: full
 route_source: auto

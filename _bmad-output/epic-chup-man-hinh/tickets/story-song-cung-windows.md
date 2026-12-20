@@ -73,3 +73,4 @@ Verify: Đổi Phím chụp sang Ctrl+Alt+X và bật khởi động cùng Windo
 - Decision: 2026-12-20 — Cài đặt là cửa sổ nhỏ riêng, mở từ menu Khay (UX đã duyệt).
 - Assumption: Khi chạy với `--autostart` mà Phím chụp bị chiếm, vẫn hiện thông báo lỗi (REQ-19 thắng REQ-04 ở nhánh lỗi).
 - Assumption: Ô phím chỉ nhận một chữ cái A–Z hoặc chữ số 0–9.
+- Decision: 2026-12-21 — Chủ dự án tự kiểm: bật khởi động cùng Windows, đăng xuất rồi đăng nhập thì SnapVN tự chạy im lặng.

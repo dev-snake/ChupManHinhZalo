@@ -3,7 +3,7 @@ title: 'S1 — Chụp vùng và Copy (SnapVN, Rust/Win32)'
 type: feature
 ticket: '1'
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '7472d4b243f385241dd6c28d215af8c3a82eda9e'
 route: full
 route_source: auto

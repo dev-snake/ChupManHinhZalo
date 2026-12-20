@@ -3,7 +3,7 @@ title: 'S3 — Sống cùng Windows (SnapVN)'
 type: feature
 ticket: '3'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '5b6fe671a52f0013f8fedb7da09f04936d23133c'
 route: full
 route_source: auto

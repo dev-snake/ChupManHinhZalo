@@ -164,3 +164,4 @@ Chủ dự án chụp và chú thích màn hình trong chưa tới 300 ms mà kh
 - Decision: 2026-12-20 — REQ-47 đổi thành bốn nút (`Thoát`, `Lưu`, `Copy`, `Copy và thoát`) theo UX epic đã duyệt; đã sửa trong PRD.
 - Decision: 2026-12-20 — Lấy nguyên bốn story từ bản đồ story trong PRD.
 - Parked: Windows 10 — đo OKR-2 và OKR-3 trên Windows 10 khi có máy (arch T-1).
+- Decision: 2026-12-21 — Epic hoàn thành trên Windows 11: S1–S4 xong, chủ dự án duyệt OKR-1 và kiểm tự khởi động.
