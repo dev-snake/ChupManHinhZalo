@@ -23,7 +23,7 @@ context:
 
 ## Intent
 
-**Traces:** REQ-39 (phần Dấu vẽ), REQ-41..66, REQ-68, REQ-72..79, REQ-84; INV-5, INV-6
+**Traces:** REQ-39 (phần Dấu vẽ), REQ-41, REQ-42, REQ-43, REQ-44, REQ-45, REQ-46, REQ-47, REQ-48, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, REQ-56, REQ-57, REQ-58, REQ-59, REQ-60, REQ-61, REQ-62, REQ-63, REQ-64, REQ-65, REQ-66, REQ-68, REQ-72, REQ-73, REQ-74, REQ-75, REQ-76, REQ-77, REQ-78, REQ-79, REQ-84; INV-5, INV-6
 
 **Problem:** Sau story 1, SnapVN chỉ chọn vùng rồi Copy. Chưa có Bảng công cụ, Thanh hành động, chú thích và Lưu PNG.
 
