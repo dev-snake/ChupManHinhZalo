@@ -64,6 +64,10 @@ pub fn icon_pixels(n: i32) -> Vec<u8> {
     px
 }
 
+pub fn app_icon() -> HICON {
+    make_icon()
+}
+
 fn make_icon() -> HICON {
     unsafe {
         let n = GetSystemMetrics(SM_CXSMICON).max(16) * 2;
@@ -103,6 +107,15 @@ pub fn add(hwnd: HWND, tip: &str) {
     }
 }
 
+pub fn set_tip(hwnd: HWND, tip: &str) {
+    let mut d = data(hwnd);
+    d.uFlags = NIF_TIP;
+    copy_into(&mut d.szTip, tip);
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_MODIFY, &d);
+    }
+}
+
 pub fn remove(hwnd: HWND) {
     unsafe {
         let _ = Shell_NotifyIconW(NIM_DELETE, &data(hwnd));
@@ -128,12 +141,7 @@ pub fn show_menu(hwnd: HWND, hotkey_name: &str) {
         let settings = wide(theme::MENU_SETTINGS);
         let quit = wide(theme::MENU_QUIT);
         let _ = AppendMenuW(menu, MF_STRING, ID_SNAP, PCWSTR(snap.as_ptr()));
-        let _ = AppendMenuW(
-            menu,
-            MF_STRING | MF_GRAYED,
-            ID_SETTINGS,
-            PCWSTR(settings.as_ptr()),
-        );
+        let _ = AppendMenuW(menu, MF_STRING, ID_SETTINGS, PCWSTR(settings.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         let _ = AppendMenuW(menu, MF_STRING, ID_QUIT, PCWSTR(quit.as_ptr()));
         let mut pt = POINT::default();

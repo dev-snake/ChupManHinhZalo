@@ -90,6 +90,15 @@ fn path() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("SnapVN").join("config.toml"))
 }
 
+/// Ghi cấu hình (REQ-18).
+pub fn save(cfg: &Config) -> Result<(), String> {
+    let p = path().ok_or("APPDATA")?;
+    if let Some(dir) = p.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&p, render(cfg)).map_err(|e| e.to_string())
+}
+
 /// Đọc cấu hình; thiếu hoặc hỏng thì dùng mặc định và ghi lại tệp.
 pub fn load() -> Config {
     let p = path();

@@ -1,6 +1,7 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
 mod annot;
+mod autostart;
 mod capture;
 mod config;
 mod geom;
@@ -8,6 +9,7 @@ mod icons;
 mod output;
 mod overlay;
 mod save;
+mod settings;
 mod theme;
 mod toolbar;
 mod tray;
@@ -275,12 +277,26 @@ unsafe extern "system" fn msg_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
         },
         WM_COMMAND => match wp.0 & 0xFFFF {
             tray::ID_SNAP => snap(),
+            tray::ID_SETTINGS => {
+                let cur = APP.with(|a| a.borrow().as_ref().map(|a| (a.hotkey, a.dpi)));
+                if let Some((hk, dpi)) = cur {
+                    settings::open(hk, autostart::is_enabled(), dpi, apply_settings);
+                }
+            }
             tray::ID_QUIT => unsafe {
                 let _ = DestroyWindow(hwnd);
             },
             _ => {}
         },
-        WM_COPYDATA => notify(theme::MSG_RUNNING),
+        WM_COPYDATA => {
+            let name = APP.with(|a| {
+                a.borrow()
+                    .as_ref()
+                    .map(|a| a.hotkey.name())
+                    .unwrap_or_default()
+            });
+            notify(&theme::running(&name));
+        }
         WM_DESTROY => unsafe {
             close_overlay();
             tray::remove(hwnd);
@@ -290,6 +306,43 @@ unsafe extern "system" fn msg_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
         _ => return unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
     LRESULT(0)
+}
+
+/// Áp dụng Phím chụp mới và công tắc khởi động (REQ-12, REQ-14, REQ-15, REQ-18, REQ-22, REQ-23).
+fn apply_settings(hk: config::Hotkey, boot: bool) -> Result<(), String> {
+    let Some((hwnd, old)) = APP.with(|a| a.borrow().as_ref().map(|a| (a.hwnd, a.hotkey))) else {
+        return Err(String::new());
+    };
+    if hk != old {
+        unsafe {
+            let _ = UnregisterHotKey(Some(hwnd), HOTKEY_ID);
+        }
+        if !register_hotkey(hwnd, &hk) {
+            register_hotkey(hwnd, &old);
+            return Err(theme::err_taken(&hk.name()));
+        }
+    }
+    let prev_boot = autostart::is_enabled();
+    let saved = autostart::set(boot).and_then(|_| config::save(&config::Config { hotkey: hk }));
+    if let Err(e) = saved {
+        // Lỗi ghi: trả lại phím cũ và công tắc cũ để không áp dụng nửa chừng (REQ-15).
+        if hk != old {
+            unsafe {
+                let _ = UnregisterHotKey(Some(hwnd), HOTKEY_ID);
+            }
+            register_hotkey(hwnd, &old);
+        }
+        let _ = autostart::set(prev_boot);
+        return Err(e);
+    }
+    APP.with(|a| {
+        if let Some(a) = a.borrow_mut().as_mut() {
+            a.hotkey = hk;
+        }
+    });
+    tray::set_tip(hwnd, &format!("SnapVN — {}", hk.name()));
+    notify(&theme::hotkey_saved(&hk.name(), boot));
+    Ok(())
 }
 
 /// Báo cho bản đang chạy rồi thoát (REQ-02, AD-9).
@@ -369,11 +422,18 @@ fn main() -> windows::core::Result<()> {
             Ok::<_, windows::core::Error>(())
         })?;
         tray::add(hwnd, &format!("SnapVN — {}", cfg.hotkey.name()));
+        let auto = std::env::args().any(|a| a == theme::AUTOSTART_ARG);
         if !register_hotkey(hwnd, &cfg.hotkey) {
             notify(&theme::hotkey_taken(&cfg.hotkey.name()));
+        } else if !auto {
+            notify(&theme::running(&cfg.hotkey.name()));
         }
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+            let dlg = settings::hwnd();
+            if !dlg.0.is_null() && IsDialogMessageW(dlg, &msg).as_bool() {
+                continue;
+            }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }

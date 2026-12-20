@@ -49,7 +49,6 @@ pub const MAG_LABEL_SIZE: f32 = 20.0;
 
 pub const TRAY_RGB: u32 = 0x0F7B6C;
 
-pub const MSG_RUNNING: &str = "SnapVN đang chạy. Nhấn Ctrl+Alt+Z để chụp.";
 pub const MSG_CAPTURE_FAIL: &str = "Không chụp được màn hình.";
 pub const MSG_CLIPBOARD_FAIL: &str = "Không chép được ảnh vào clipboard. Thử lại.";
 pub const MENU_SNAP: &str = "Chụp ngay";
@@ -115,4 +114,32 @@ pub fn save_failed(reason: &str) -> String {
 
 pub fn default_file_name(unix_secs: u64) -> String {
     format!("screenshot_{unix_secs}")
+}
+
+// ---- Story 3: Cài đặt và khởi động cùng Windows ----
+pub const SETTINGS_TITLE: &str = "Cài đặt SnapVN";
+pub const LBL_HOTKEY: &str = "Phím chụp";
+pub const LBL_BOOT: &str = "Khởi động cùng Windows";
+pub const BTN_CLOSE: &str = "Đóng";
+pub const BTN_SAVE: &str = "Lưu";
+pub const ERR_NEED_MOD: &str = "Phím chụp phải có Ctrl hoặc Alt. Phím cũ vẫn dùng.";
+pub const ERR_NO_KEY: &str = "Chọn một phím.";
+pub const ERR_RGB: u32 = 0xC42B1C;
+pub const AUTOSTART_ARG: &str = "--autostart";
+
+pub fn err_taken(name: &str) -> String {
+    format!("{name} đang được ứng dụng khác dùng. Phím cũ vẫn dùng.")
+}
+
+pub fn running(name: &str) -> String {
+    format!("SnapVN đang chạy. Nhấn {name} để chụp.")
+}
+
+pub fn hotkey_saved(name: &str, boot: bool) -> String {
+    let extra = if boot {
+        " SnapVN sẽ khởi động cùng Windows."
+    } else {
+        ""
+    };
+    format!("Phím chụp mới: {name}.{extra}")
 }
