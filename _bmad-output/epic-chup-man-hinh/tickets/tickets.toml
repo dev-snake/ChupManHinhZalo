@@ -1,0 +1,64 @@
+# SnapVN — build order S1, then S2 and S3 (parallel-capable), then S4. Windows 11 only this round.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Chụp vùng và Copy"
+description = "Người chụp nhấn Ctrl+Alt+Z, kéo chọn, nhấn Enter và dán được ảnh khi Zalo tắt. SnapVN chạy nền với biểu tượng Khay có Chụp ngay và Thoát."
+verify = "Trên Windows 11 với Zalo tắt: chạy UJ-1 ba lần liên tiếp, ảnh dán ra đúng kích thước; ESC đóng ngay; Thoát dừng tiến trình; timing.log 20 lần ≤ 300 ms; tasklist ≤ 100 MB sau 5 phút."
+covers = ["REQ-01", "REQ-02", "REQ-05", "REQ-07", "REQ-08", "REQ-09", "REQ-17", "REQ-19", "REQ-20", "REQ-24", "REQ-25", "REQ-26", "REQ-27", "REQ-28", "REQ-29", "REQ-30", "REQ-31", "REQ-32", "REQ-33", "REQ-34", "REQ-35", "REQ-36", "REQ-37", "REQ-38", "REQ-39", "REQ-40", "REQ-67", "REQ-69", "REQ-70", "REQ-71", "REQ-80", "REQ-81", "REQ-82", "REQ-83", "REQ-85", "REQ-86", "REQ-88", "REQ-89"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/epic-chup-man-hinh/arch-epic-snapvn/arch-epic-snapvn.md", "_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md", "_bmad-output/research-zalo-screenshot-tool/okr1-checklist.md"]
+references = ["architecture — _bmad-output/epic-chup-man-hinh/arch-epic-snapvn/arch-epic-snapvn.md (AD-1 đến AD-9)", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#surfaces", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#state-patterns", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/mockups/snapvn-prototype.html"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Chú thích và Lưu"
+description = "Người chụp vẽ, viết chữ, làm mờ, hoàn tác rồi Lưu PNG hoặc Copy ảnh kèm Dấu vẽ, với Thanh hành động bốn nút."
+verify = "Chạy UJ-2 đủ năm bước; tệp PNG mở ra đúng như đã chú thích; Cancel giữ nguyên Dấu vẽ; lỗi ghi tệp không đóng Lớp phủ; Bảng công cụ lật trái khi sát mép phải."
+covers = ["REQ-41", "REQ-42", "REQ-43", "REQ-44", "REQ-45", "REQ-46", "REQ-47", "REQ-48", "REQ-49", "REQ-50", "REQ-51", "REQ-52", "REQ-53", "REQ-54", "REQ-55", "REQ-56", "REQ-57", "REQ-58", "REQ-59", "REQ-60", "REQ-61", "REQ-62", "REQ-63", "REQ-64", "REQ-65", "REQ-66", "REQ-68", "REQ-72", "REQ-73", "REQ-74", "REQ-75", "REQ-76", "REQ-77", "REQ-78", "REQ-79", "REQ-84"]
+invariants = ["INV-5", "INV-6"]
+context = ["_bmad-output/epic-chup-man-hinh/arch-epic-snapvn/arch-epic-snapvn.md", "_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md", "_bmad-output/research-zalo-screenshot-tool/okr1-checklist.md"]
+references = ["design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#component-patterns", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/mockups/snapvn-prototype.html", "architecture — _bmad-output/epic-chup-man-hinh/arch-epic-snapvn/arch-epic-snapvn.md (AD-4, AD-7)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Sống cùng Windows"
+description = "Người chụp đổi Phím chụp trong cửa sổ Cài đặt, bật khởi động cùng Windows, và SnapVN tự chạy im lặng sau khi đăng nhập."
+verify = "Chạy UJ-3 đủ sáu bước kể cả đăng xuất rồi đăng nhập; tổ hợp bị từ chối nêu đúng lý do và giữ phím cũ; tắt công tắc thì lần đăng nhập sau không tự chạy."
+covers = ["REQ-03", "REQ-04", "REQ-06", "REQ-10", "REQ-11", "REQ-12", "REQ-13", "REQ-14", "REQ-15", "REQ-16", "REQ-18", "REQ-21", "REQ-22", "REQ-23"]
+invariants = ["INV-4"]
+context = ["_bmad-output/epic-chup-man-hinh/arch-epic-snapvn/arch-epic-snapvn.md", "_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md"]
+references = ["design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#key-flows", "architecture — _bmad-output/epic-chup-man-hinh/arch-epic-snapvn/arch-epic-snapvn.md (AD-9)"]
+after = [1]
+hitl = true
+risk = "low"
+refine = true
+notes = ["Người thật đăng xuất rồi đăng nhập lại Windows để kiểm khởi động cùng Windows."]
+
+[[entry]]
+id = 4
+type = "story"
+title = "Đối chiếu cạnh Zalo"
+description = "Chủ dự án duyệt danh sách kiểm OKR-1 cạnh Zalo PC 26.12.10 và sửa đến khi đạt Excellent."
+verify = "Mọi mục danh sách kiểm khớp, lệch tối đa 1 px; OKR-2 và OKR-3 đo lại trên bản dựng cuối vẫn đạt Good."
+covers = ["REQ-87"]
+okrs = ["OKR-1"]
+invariants = ["INV-2"]
+context = ["_bmad-output/research-zalo-screenshot-tool/okr1-checklist.md"]
+references = ["research — _bmad-output/research-zalo-screenshot-tool/okr1-checklist.md"]
+after = [2, 3]
+hitl = true
+risk = "medium"
+refine = true

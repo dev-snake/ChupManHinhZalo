@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>SnapVN — mockup tương tác</title>
+<style>
+  :root { --u: calc(1px / 1.5); }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; }
+  #desk { position: fixed; inset: 0; background: linear-gradient(135deg, #1f3b5a, #3d6e8f 55%, #a6c8d8); }
+  .win { position: absolute; background: #fff; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.35); overflow: hidden; }
+  .win .bar { height: 32px; background: #f3f3f3; border-bottom: 1px solid #ddd; font-size: 13px; line-height: 32px; padding: 0 12px; color: #333; }
+  .win .body { padding: 14px; font-size: 14px; color: #222; line-height: 1.6; }
+  #taskbar { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; background: rgba(32,32,32,.92); display: flex; align-items: center; justify-content: flex-end; padding: 0 12px; gap: 10px; color: #fff; font-size: 12px; }
+  #tray { width: 28px; height: 28px; border-radius: 4px; display: grid; place-items: center; cursor: pointer; }
+  #tray:hover { background: rgba(255,255,255,.12); }
+  #menu { position: fixed; right: 60px; bottom: 54px; background: #2b2b2b; color: #fff; border-radius: 8px; padding: 4px; font-size: 13px; min-width: 220px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: none; }
+  #menu div { padding: 8px 12px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; }
+  #menu div:hover { background: #3a3a3a; }
+  #menu hr { border: 0; border-top: 1px solid #444; margin: 4px 0; }
+  #settings { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 380px; display: none; }
+  #settings .body label { display: inline-flex; gap: 4px; margin-right: 10px; }
+  #settings input[type=text] { width: 40px; text-align: center; text-transform: uppercase; }
+  #settings .err { color: #c42b1c; font-size: 12px; min-height: 18px; }
+  #settings .row { margin: 10px 0; }
+  #settings button { padding: 5px 16px; }
+  #toast { position: fixed; right: 12px; bottom: 60px; width: 340px; background: #2b2b2b; color: #fff; border-radius: 8px; padding: 12px 14px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: none; }
+  #toast b { display: block; margin-bottom: 4px; }
+  #ov { position: fixed; inset: 0; display: none; cursor: crosshair; z-index: 10; }
+  #ov canvas { position: absolute; inset: 0; }
+  #hint { position: absolute; left: 50%; top: calc(32 * var(--u)); transform: translateX(-50%); width: calc(619 * var(--u)); height: calc(225 * var(--u)); box-sizing: border-box; background: rgba(50,50,50,.75); color: #fff; padding: calc(22 * var(--u)) calc(18 * var(--u)); font-size: calc(27 * var(--u)); line-height: 1.45; pointer-events: none; }
+  #hint .tip { font-style: italic; font-size: calc(22 * var(--u)); margin-top: calc(10 * var(--u)); }
+  #hint .esc { text-align: center; font-size: calc(36 * var(--u)); margin-top: calc(12 * var(--u)); }
+  .bar68 { position: absolute; background: #222; display: flex; }
+  .bar68 .cell { width: calc(68 * var(--u)); height: calc(68 * var(--u)); display: grid; place-items: center; position: relative; cursor: default; }
+  .bar68 .cell:hover, .bar68 .cell.on { background: #000; }
+  .bar68 .cell svg { width: calc(36 * var(--u)); height: calc(36 * var(--u)); stroke: #fff; fill: none; stroke-width: 2; }
+  .bar68 .cell:hover svg, .bar68 .cell.on svg { stroke: #0068FF; }
+  .bar68 .cell .tri { position: absolute; right: calc(4 * var(--u)); bottom: calc(4 * var(--u)); width: 0; height: 0; border-left: calc(8 * var(--u)) solid transparent; border-bottom: calc(8 * var(--u)) solid #fff; }
+  #tools { flex-direction: column; }
+  #actions { box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  #actions .ok svg { stroke: #00B64D; stroke-width: 3; }
+  .pop { position: absolute; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); display: none; }
+  #shapes { width: calc(272 * var(--u)); height: calc(68 * var(--u)); }
+  #shapes .cell svg { stroke: #000; width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+  #shapes .cell:hover, #shapes .cell.on { background: #EDEDED; }
+  #shapes .cell:hover svg, #shapes .cell.on svg { stroke: #0068FF; }
+  #shapes { display: none; }
+  #colors { width: calc(272 * var(--u)); height: calc(136 * var(--u)); flex-direction: column; }
+  #colors .sw { display: flex; height: calc(68 * var(--u)); border-bottom: 1px solid #F1F3F4; }
+  #colors .sw span { flex: 1; display: grid; place-items: center; cursor: pointer; }
+  #colors .sw i { width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  #colors input { width: 80%; margin: calc(24 * var(--u)) 10%; accent-color: #FF0000; }
+  .tip2 { position: absolute; background: #fff; color: #222; font-size: calc(20 * var(--u)); padding: calc(4 * var(--u)) calc(8 * var(--u)); border: 1px solid #ccc; white-space: nowrap; pointer-events: none; display: none; z-index: 5; }
+  #mag { position: absolute; display: none; pointer-events: none; }
+  #mag .lab { background: #2B2B2B; color: #fff; height: calc(36 * var(--u)); line-height: calc(36 * var(--u)); font-size: calc(20 * var(--u)); padding: 0 calc(8 * var(--u)); width: max-content; }
+  #mag canvas { width: calc(129 * var(--u)); height: calc(129 * var(--u)); border: 1px solid #0068FF; box-sizing: border-box; display: block; }
+  #textbox { position: absolute; display: none; border: 1px solid #ECECEC; color: #FF0000; font-size: calc(48 * var(--u)); line-height: 1.3; outline: none; background: transparent; white-space: pre; min-width: 20px; padding: 0 calc(6 * var(--u)); }
+  #help { position: fixed; left: 12px; top: 12px; z-index: 5; background: rgba(255,255,255,.92); border-radius: 8px; padding: 10px 14px; font-size: 12px; max-width: 330px; line-height: 1.5; }
+  #help b { font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="desk">
+  <div class="win" style="left:12%;top:14%;width:46%;height:52%"><div class="bar">Báo cáo bán hàng.xlsx — Excel</div><div class="body" id="sheet"></div></div>
+  <div class="win" style="left:52%;top:30%;width:36%;height:44%"><div class="bar">Ghi chú</div><div class="body">Họp với khách lúc 15:00.<br>Gửi ảnh chụp bảng giá mới.<br>Số điện thoại: 0912 345 678<br><br>SnapVN: nhấn <b>Ctrl+Alt+Z</b> để thử chụp.</div></div>
+</div>
+<div id="taskbar"><span>ENG</span><div id="tray" title="SnapVN — Ctrl+Alt+Z">
+  <svg width="20" height="20" viewBox="0 0 20 20"><rect x="1.5" y="1.5" width="17" height="17" rx="4" fill="#0F7B6C"/><path d="M5 8V5h3M12 5h3v3M15 12v3h-3M8 15H5v-3" stroke="#fff" stroke-width="1.8" fill="none"/><circle cx="10" cy="10" r="2" fill="#fff"/></svg></div><span id="clock">10:30 PM</span></div>
+
+<div id="menu">
+  <div data-a="snap"><span>Chụp ngay</span><span style="color:#aaa">Ctrl+Alt+Z</span></div>
+  <div data-a="settings"><span>Cài đặt…</span></div>
+  <hr><div data-a="quit"><span>Thoát SnapVN</span></div>
+</div>
+
+<div class="win" id="settings"><div class="bar">Cài đặt SnapVN</div><div class="body">
+  <div class="row"><b>Phím chụp</b></div>
+  <div class="row"><label><input type="checkbox" id="kc" checked>Ctrl</label><label><input type="checkbox" id="ka" checked>Alt</label><label><input type="checkbox" id="ks">Shift</label> + <input type="text" id="kk" maxlength="1" value="Z"></div>
+  <div class="err" id="kerr"></div>
+  <div class="row"><label><input type="checkbox" id="boot">Khởi động cùng Windows</label></div>
+  <div class="row" style="text-align:right"><button id="sclose">Đóng</button> <button id="ssave">Lưu</button></div>
+</div></div>
+
+<div id="toast"><b>SnapVN</b><span id="toastmsg"></span></div>
+
+<div id="ov">
+  <canvas id="cv"></canvas>
+  <div id="hint"><div>- Nhấn và kéo chuột để chọn vùng màn hình cần chụp</div><div>- Giữ Shift và di chuột để di chuyển hình</div><div class="tip" id="tipline"></div><div class="esc">Nhấn ESC để thoát</div></div>
+  <div class="bar68" id="tools"></div>
+  <div class="bar68" id="actions"></div>
+  <div class="bar68 pop" id="shapes"></div>
+  <div class="pop" id="colors"><div class="sw"></div><input type="range" min="2" max="12" value="4" id="width"></div>
+  <div class="tip2" id="tip2"></div>
+  <div id="mag"><div class="lab" id="maglab"></div><canvas id="magc" width="32" height="32"></canvas></div>
+  <div id="textbox" contenteditable="true"></div>
+</div>
+
+<div id="help"><b>Mockup SnapVN</b> · Ctrl+Alt+Z hoặc bấm trái biểu tượng xanh ở Khay để chụp · bấm phải biểu tượng để mở menu (Cài đặt, Thoát) · trong Lớp phủ: kéo chọn, Alt+T/D/A/C/R/B, Ctrl+Z, Ctrl+C, Ctrl+S, Enter, ESC. Kích thước tính theo px vật lý ở 150% (mỗi px vật lý = 1/1.5 px CSS).</div>
+
+<script>
+const U = 1/1.5, $ = s => document.querySelector(s);
+const ICON = {
+  text:'<path d="M8 8h20M18 8v22M13 30h10"/>',
+  pen:'<path d="M26 6l4 4-16 16-6 2 2-6z"/><path d="M6 32c4-3 8 1 12-2"/>',
+  rect:'<rect x="7" y="7" width="22" height="22"/>', arrow:'<path d="M8 28L28 8M14 8h14v14"/>',
+  ellipse:'<ellipse cx="18" cy="18" rx="12" ry="9"/>', line:'<path d="M8 28L28 8"/>',
+  blur:'<g fill="#fff" stroke="none">'+[...Array(25)].map((_,i)=>`<circle cx="${8+(i%5)*5}" cy="${8+Math.floor(i/5)*5}" r="${[1,1.6,2,1.6,1][i%5]*[1,1.6,2,1.6,1][Math.floor(i/5)]/2+.3}"/>`).join('')+'</g>',
+  color:'<circle cx="18" cy="18" r="11" fill="#fff" stroke="none"/><circle cx="18" cy="18" r="7" fill="#FF3B30" stroke="none" id="dot"/>',
+  undo:'<path d="M10 14h12a7 7 0 010 14h-6"/><path d="M15 9l-5 5 5 5"/>',
+  close:'<path d="M9 9l18 18M27 9L9 27"/>', save:'<path d="M8 6h16l5 5v19H8z"/><rect x="12" y="6" width="10" height="7"/><circle cx="18" cy="22" r="3.5"/>',
+  copy:'<rect x="12" y="11" width="14" height="19" rx="1"/><path d="M9 25V7h13"/>', ok:'<path d="M8 19l7 7 13-14"/>'
+};
+const svg = k => `<svg viewBox="0 0 36 36">${ICON[k]}</svg>`;
+const TOOLS = [['text','Chú thích (Alt+T)'],['pen','Vẽ (Alt+D)'],['shape','Vẽ hình'],['blur','Làm mờ (Alt+B)'],['color','Chọn màu, nét vẽ'],['undo','Undo (Ctrl+Z)']];
+const ACTS = [['close','Thoát (ESC)'],['save','Lưu (Ctrl+S)'],['copy','Copy (Ctrl+C)'],['ok','Copy và thoát (Enter)']];
+const TIPS = ['Mẹo: Bấm Alt+A để vẽ mũi tên','Mẹo: Bấm Alt+C để vẽ hình tròn','Mẹo: Bấm Alt+R để vẽ hình chữ nhật','Mẹo: Bấm Alt+T để ghi chú','Mẹo: Bấm Alt+D để vẽ'];
+let hot = {c:true,a:true,s:false,k:'Z'}, open = false, frozen, sel = null, drag = null, marks = [], cur = null;
+let tool = 'pen', shape = 'rect', color = '#FF0000', width = 4, hintTimer;
+const cv = $('#cv'), ctx = cv.getContext('2d');
+
+document.getElementById('sheet').innerHTML = '<table style="border-collapse:collapse;font-size:13px">' + ['Mã,Sản phẩm,SL,Giá','A01,Táo Rockit,12,1.380.000','A02,Kiwi vàng,8,693.000','A03,Cam Úc,20,432.000','A04,Nho xanh,5,550.000'].map((r,i)=>'<tr>'+r.split(',').map(c=>`<td style="border:1px solid #ccc;padding:4px 10px;${i?'':'background:#e8f1e8;font-weight:600'}">${c}</td>`).join('')+'</tr>').join('') + '</table>';
+
+function toast(m){ $('#toastmsg').textContent = m; $('#toast').style.display='block'; clearTimeout(toast.t); toast.t = setTimeout(()=>$('#toast').style.display='none', 4000); }
+toast('SnapVN đang chạy. Nhấn Ctrl+Alt+Z để chụp.');
+
+function freeze(){
+  const w = innerWidth, h = innerHeight, dpr = devicePixelRatio;
+  frozen = document.createElement('canvas'); frozen.width = w*dpr; frozen.height = h*dpr;
+  const f = frozen.getContext('2d'); f.scale(dpr,dpr);
+  const g = f.createLinearGradient(0,0,w,h); g.addColorStop(0,'#1f3b5a'); g.addColorStop(.55,'#3d6e8f'); g.addColorStop(1,'#a6c8d8');
+  f.fillStyle = g; f.fillRect(0,0,w,h);
+  document.querySelectorAll('#desk .win').forEach(el => { const r = el.getBoundingClientRect(); f.fillStyle='#fff'; f.fillRect(r.x,r.y,r.width,r.height); f.fillStyle='#f3f3f3'; f.fillRect(r.x,r.y,r.width,32); f.fillStyle='#333'; f.font='13px Segoe UI'; f.fillText(el.querySelector('.bar').textContent, r.x+12, r.y+21);
+    f.fillStyle='#222'; f.font='14px Segoe UI'; el.querySelector('.body').innerText.split('\n').forEach((t,i)=>f.fillText(t, r.x+14, r.y+56+i*22)); });
+  f.fillStyle='rgba(32,32,32,.92)'; f.fillRect(0,h-48,w,48);
+}
+function snap(){
+  if (open) return;
+  $('#menu').style.display='none'; $('#settings').style.display='none';
+  freeze(); open = true; sel = null; marks = []; tool='pen';
+  cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio; cv.style.width = innerWidth+'px'; cv.style.height = innerHeight+'px';
+  $('#ov').style.display='block'; $('#hint').style.display='block'; $('#tipline').textContent = TIPS[Math.floor(Math.random()*TIPS.length)];
+  clearTimeout(hintTimer); hintTimer = setTimeout(()=>$('#hint').style.display='none', 5000);
+  hideBars(); draw();
+}
+function close(){ open=false; $('#ov').style.display='none'; hideBars(); commitText(); clearTimeout(hintTimer); }
+function hideBars(){ ['#tools','#actions','#shapes','#colors','#mag','#tip2'].forEach(s=>$(s).style.display='none'); }
+
+function norm(r){ return {x:Math.min(r.x0,r.x1), y:Math.min(r.y0,r.y1), w:Math.abs(r.x1-r.x0), h:Math.abs(r.y1-r.y0)}; }
+function draw(){
+  const dpr = devicePixelRatio; ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(frozen,0,0); ctx.scale(dpr,dpr);
+  ctx.fillStyle='rgba(51,51,51,.5)'; ctx.fillRect(0,0,innerWidth,innerHeight);
+  if (!sel) return;
+  const r = norm(sel);
+  ctx.save(); ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.clip();
+  ctx.drawImage(frozen, r.x*dpr, r.y*dpr, r.w*dpr, r.h*dpr, r.x, r.y, r.w, r.h);
+  marks.concat(cur?[cur]:[]).forEach(m => paint(ctx,m)); ctx.restore();
+  ctx.strokeStyle='#0068FF'; ctx.lineWidth=2*U; ctx.setLineDash([4*U,2*U]); ctx.strokeRect(r.x,r.y,r.w,r.h); ctx.setLineDash([]);
+  ctx.fillStyle='#0068FF';
+  [[0,0],[.5,0],[1,0],[0,.5],[1,.5],[0,1],[.5,1],[1,1]].forEach(([a,b])=>{ ctx.beginPath(); ctx.arc(r.x+a*r.w, r.y+b*r.h, 4*U, 0, 7); ctx.fill(); });
+}
+function paint(c,m){
+  c.strokeStyle = c.fillStyle = m.color; c.lineWidth = m.width*U; c.lineJoin = c.lineCap = 'round';
+  if (m.t==='pen'){ c.beginPath(); m.pts.forEach((p,i)=> i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)); c.stroke(); }
+  else if (m.t==='rect'){ c.strokeRect(Math.min(m.x0,m.x1),Math.min(m.y0,m.y1),Math.abs(m.x1-m.x0),Math.abs(m.y1-m.y0)); }
+  else if (m.t==='ellipse'){ c.beginPath(); c.ellipse((m.x0+m.x1)/2,(m.y0+m.y1)/2,Math.abs(m.x1-m.x0)/2,Math.abs(m.y1-m.y0)/2,0,0,7); c.stroke(); }
+  else if (m.t==='line' || m.t==='arrow'){ c.beginPath(); c.moveTo(m.x0,m.y0); c.lineTo(m.x1,m.y1); c.stroke();
+    if (m.t==='arrow'){ const a = Math.atan2(m.y1-m.y0,m.x1-m.x0), L = 14+m.width*2; c.beginPath(); c.moveTo(m.x1,m.y1); c.lineTo(m.x1-L*Math.cos(a-.4), m.y1-L*Math.sin(a-.4)); c.lineTo(m.x1-L*Math.cos(a+.4), m.y1-L*Math.sin(a+.4)); c.fill(); } }
+  else if (m.t==='blur'){ const B = 8*U, dpr = devicePixelRatio, f = frozen.getContext('2d');
+    m.pts.forEach(p => { for (let dx=-2;dx<=2;dx++) for (let dy=-2;dy<=2;dy++){ const gx = Math.floor(p.x/B+dx)*B, gy = Math.floor(p.y/B+dy)*B; const d = f.getImageData((gx+B/2)*dpr,(gy+B/2)*dpr,1,1).data; c.fillStyle=`rgb(${d[0]},${d[1]},${d[2]})`; c.fillRect(gx,gy,B+.5,B+.5); } }); }
+  else if (m.t==='text'){ const fs = 48*U; c.font = `${fs}px Segoe UI`; const lines = m.text.split('\n'); const w = Math.max(...lines.map(l=>c.measureText(l).width)) + 12*U;
+    c.fillStyle='rgba(242,242,194,.67)'; c.fillRect(m.x, m.y, w, lines.length*fs*1.3); c.fillStyle=m.color; lines.forEach((l,i)=>c.fillText(l, m.x+6*U, m.y+fs*(i+1)*1.3-fs*.3)); }
+}
+function inSel(x,y){ const r = norm(sel); return x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h; }
+function handleAt(x,y){ if (!sel) return null; const r = norm(sel), H = 8; const pts = {nw:[r.x,r.y],n:[r.x+r.w/2,r.y],ne:[r.x+r.w,r.y],w:[r.x,r.y+r.h/2],e:[r.x+r.w,r.y+r.h/2],sw:[r.x,r.y+r.h],s:[r.x+r.w/2,r.y+r.h],se:[r.x+r.w,r.y+r.h]};
+  for (const k in pts) if (Math.abs(x-pts[k][0])<H && Math.abs(y-pts[k][1])<H) return k; return null; }
+
+function buildBars(){
+  $('#tools').innerHTML = TOOLS.map(([k,t])=>`<div class="cell" data-k="${k}" data-tip="${t}">${svg(k==='shape'?shape:k)}${k==='shape'||k==='color'?'<i class="tri"></i>':''}</div>`).join('');
+  $('#actions').innerHTML = ACTS.map(([k,t])=>`<div class="cell ${k}" data-k="${k}" data-tip="${t}">${svg(k)}</div>`).join('');
+  $('#shapes').innerHTML = ['rect','arrow','ellipse','line'].map(k=>`<div class="cell${k===shape?" on":""}" data-s="${k}">${svg(k)}</div>`).join('');
+  $('#colors .sw').innerHTML = ['#FF0000','#7ED321','#0000FF','#000000'].map(c=>`<span data-c="${c}"><i style="background:${c}"></i></span>`).join('');
+  markTool();
+}
+function markTool(){ document.querySelectorAll('#tools .cell').forEach(c=>c.classList.toggle('on', c.dataset.k===(tool==='shape'?'shape':tool))); const d = document.getElementById('dot'); if (d) d.setAttribute('fill', color==='#FF0000'?'#FF3B30':color); }
+function placeBars(){
+  const r = norm(sel), c = 68*U, gap = 5*U;
+  const T = $('#tools'), A = $('#actions');
+  T.style.display = A.style.display = 'flex';
+  let tx = r.x + r.w + gap; if (tx + c > innerWidth) tx = r.x - gap - c;
+  T.style.left = tx+'px'; T.style.top = (r.y + r.h - 6*c)+'px';
+  A.style.left = (r.x + r.w - 4*c)+'px'; A.style.top = (r.y + r.h + gap)+'px';
+}
+function setTool(k){ commitText(); tool = k; $('#shapes').style.display='none'; $('#colors').style.display='none'; buildBars(); }
+function cellRect(k){ return document.querySelector(`#tools [data-k="${k}"]`).getBoundingClientRect(); }
+
+function result(){
+  const r = norm(sel), dpr = devicePixelRatio, o = document.createElement('canvas'); o.width = Math.round(r.w*dpr)+1; o.height = Math.round(r.h*dpr)+1;
+  const c = o.getContext('2d'); c.drawImage(frozen, r.x*dpr, r.y*dpr, o.width, o.height, 0, 0, o.width, o.height); c.scale(dpr,dpr); c.translate(-r.x,-r.y); marks.forEach(m=>paint(c,m)); return o;
+}
+async function copyOut(){ commitText(); const o = result(); try { const b = await new Promise(res=>o.toBlob(res)); await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); close(); toast('Đã chép ảnh '+o.width+'×'+o.height+' vào clipboard.'); }
+  catch(e){ close(); toast('Mockup: trình duyệt chặn clipboard. Ứng dụng thật sẽ báo "Không chép được ảnh vào clipboard. Thử lại." và giữ Lớp phủ.'); } }
+function saveOut(){ commitText(); const o = result(); const a = document.createElement('a'); a.download = 'screenshot_' + Math.floor(Date.now()/1000) + '.png'; a.href = o.toDataURL(); a.click(); close(); }
+
+// text
+function commitText(){ const tb = $('#textbox'); if (tb.style.display==='block'){ const t = tb.innerText.replace(/\n$/,''); if (t.trim()) marks.push({t:'text', x:parseFloat(tb.style.left), y:parseFloat(tb.style.top), text:t, color}); tb.style.display='none'; tb.innerText=''; if (open) draw(); } }
+
+// overlay mouse
+$('#ov').addEventListener('mousedown', e => {
+  if (e.target.closest('.bar68,.pop,#textbox')) return;
+  $('#shapes').style.display='none'; $('#colors').style.display='none';
+  const x = e.clientX, y = e.clientY;
+  if (!sel){ drag = {mode:'new', x, y}; return; }
+  const h = handleAt(x,y); if (h){ drag = {mode:'resize', h}; return; }
+  if (!inSel(x,y)) return;
+  if (tool==='text'){ commitText(); const tb = $('#textbox'), r = norm(sel); tb.style.left = x+'px'; tb.style.top = y+'px'; tb.style.maxWidth = (r.x+r.w-x)+'px'; tb.style.width = (r.x+r.w-x)+'px'; tb.style.color = color; tb.style.display='block'; setTimeout(()=>tb.focus()); return; }
+  commitText();
+  if (tool==='pen' || tool==='blur') cur = {t:tool, pts:[{x,y}], color, width};
+  else if (tool==='shape') cur = {t:shape, x0:x, y0:y, x1:x, y1:y, color, width};
+  drag = {mode:'draw'};
+});
+addEventListener('mousemove', e => {
+  if (!open) return; const x = e.clientX, y = e.clientY;
+  if (drag && drag.mode==='new'){ if (!sel && (Math.abs(x-drag.x)>2 || Math.abs(y-drag.y)>2)) sel = {x0:drag.x, y0:drag.y, x1:x, y1:y}; if (sel){ sel.x1 = x; sel.y1 = y; showMag(x,y); draw(); } }
+  else if (drag && drag.mode==='resize'){ const r = norm(sel); let {x0,y0,x1,y1} = {x0:r.x,y0:r.y,x1:r.x+r.w,y1:r.y+r.h}; if (drag.h.includes('w')) x0 = x; if (drag.h.includes('e')) x1 = x; if (drag.h.includes('n')) y0 = y; if (drag.h.includes('s')) y1 = y; sel = {x0,y0,x1,y1}; draw(); placeBars(); }
+  else if (drag && drag.mode==='draw' && cur){ if (!inSel(x,y) && (cur.t==='pen'||cur.t==='blur')) return; if (cur.pts) cur.pts.push({x,y}); else { cur.x1 = x; cur.y1 = y; } draw(); }
+  const tipEl = e.target.closest && e.target.closest('[data-tip]'); const t2 = $('#tip2');
+  if (tipEl){ clearTimeout(t2.t); t2.t = setTimeout(()=>{ t2.textContent = tipEl.dataset.tip; t2.style.left = (x+12)+'px'; t2.style.top = (y+20)+'px'; t2.style.display='block'; }, 700); } else { clearTimeout(t2.t); t2.style.display='none'; }
+});
+addEventListener('mouseup', () => {
+  if (!open || !drag) return;
+  if (drag.mode==='new'){ $('#mag').style.display='none'; if (sel){ buildBars(); placeBars(); } }
+  if (drag.mode==='draw' && cur){ marks.push(cur); cur = null; draw(); }
+  drag = null;
+});
+function showMag(x,y){ const m = $('#mag'), mc = $('#magc'), c = mc.getContext('2d'), dpr = devicePixelRatio; c.imageSmoothingEnabled = false;
+  c.drawImage(frozen, x*dpr-16, y*dpr-16, 32, 32, 0, 0, 32, 32); c.strokeStyle='#0068FF'; c.lineWidth=.5; c.beginPath(); c.moveTo(16,0); c.lineTo(16,32); c.moveTo(0,16); c.lineTo(32,16); c.stroke();
+  $('#maglab').textContent = '⊕ (' + Math.round(x*1.5) + ',' + Math.round(y*1.5) + ')';
+  m.style.display='block'; m.style.left = (x+16*U)+'px'; m.style.top = (y-16*U-129*U-36*U)+'px'; }
+
+// toolbar clicks
+$('#ov').addEventListener('click', e => {
+  const s = e.target.closest('[data-s]'); if (s){ shape = s.dataset.s; setTool('shape'); return; }
+  const c = e.target.closest('[data-c]'); if (c){ color = c.dataset.c; $('#colors').style.display='none'; markTool(); return; }
+  const k = e.target.closest('.cell') && e.target.closest('.cell').dataset.k; if (!k) return;
+  if (k==='shape'){ setTool('shape'); const r = cellRect('shape'); const p = $('#shapes'); p.style.display='flex'; p.style.left = (r.right+6*U)+'px'; p.style.top = r.top+'px'; }
+  else if (k==='color'){ const r = cellRect('color'); const p = $('#colors'); p.style.display='flex'; p.style.left = (r.right+6*U)+'px'; p.style.top = r.top+'px'; }
+  else if (k==='undo'){ marks.pop(); draw(); }
+  else if (['text','pen','blur'].includes(k)) setTool(k);
+  else if (k==='close') close(); else if (k==='save') saveOut(); else if (k==='copy' || k==='ok') copyOut();
+});
+$('#width').addEventListener('input', e => width = +e.target.value);
+
+// keys
+addEventListener('keydown', e => {
+  const k = e.key.toUpperCase();
+  if (e.ctrlKey===hot.c && e.altKey===hot.a && e.shiftKey===hot.s && k===hot.k){ e.preventDefault(); snap(); return; }
+  if (!open) return;
+  if (document.activeElement===$('#textbox')){ if (e.key==='Escape'){ close(); } return; }
+  if (e.key==='Escape'){ close(); return; }
+  if (!sel) return;
+  if (e.key==='Enter'){ e.preventDefault(); copyOut(); }
+  else if (e.ctrlKey && k==='C'){ e.preventDefault(); copyOut(); }
+  else if (e.ctrlKey && k==='S'){ e.preventDefault(); saveOut(); }
+  else if (e.ctrlKey && k==='Z'){ e.preventDefault(); marks.pop(); draw(); }
+  else if (e.altKey){ e.preventDefault(); const m = {T:'text',D:'pen',B:'blur'}[k], sh = {A:'arrow',C:'ellipse',R:'rect'}[k]; if (m) setTool(m); if (sh){ shape = sh; setTool('shape'); } }
+});
+addEventListener('blur', () => { if (open) close(); });
+
+// tray
+$('#tray').addEventListener('click', snap);
+$('#tray').addEventListener('contextmenu', e => { e.preventDefault(); $('#menu').style.display = 'block'; });
+document.addEventListener('mousedown', e => { if (!e.target.closest('#menu,#tray')) $('#menu').style.display='none'; });
+$('#menu').addEventListener('click', e => { const a = e.target.closest('[data-a]').dataset.a; $('#menu').style.display='none';
+  if (a==='snap') setTimeout(snap, 150); if (a==='settings') $('#settings').style.display='block'; if (a==='quit') toast('Mockup: SnapVN đã thoát (ứng dụng thật dừng mọi tiến trình).'); });
+$('#sclose').onclick = () => $('#settings').style.display='none';
+$('#ssave').onclick = () => {
+  const c = $('#kc').checked, a = $('#ka').checked, s = $('#ks').checked, k = $('#kk').value.toUpperCase();
+  const err = $('#kerr');
+  if (!k) return err.textContent = 'Chọn một phím.';
+  if (!c && !a) return err.textContent = 'Phím chụp phải có Ctrl hoặc Alt. Phím cũ vẫn dùng.';
+  if (c && a && !s && (k==='S'||k==='A')) return err.textContent = 'Ctrl+Alt+' + k + ' đang được ứng dụng khác dùng. Phím cũ vẫn dùng.';
+  hot = {c,a,s,k}; err.textContent = ''; $('#settings').style.display='none';
+  const name = [c&&'Ctrl',a&&'Alt',s&&'Shift',k].filter(Boolean).join('+');
+  document.querySelector('#menu [data-a=snap] span:last-child').textContent = name;
+  toast('Phím chụp mới: ' + name + ($('#boot').checked ? '. SnapVN sẽ khởi động cùng Windows.' : '.'));
+};
+</script>
+</body>
+</html>
