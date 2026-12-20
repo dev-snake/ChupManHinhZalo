@@ -85,10 +85,12 @@ pub const WIDTH_MIN: f32 = 2.0;
 pub const WIDTH_MAX: f32 = 12.0;
 pub const MOSAIC_BLOCK: f32 = 8.0;
 pub const MOSAIC_RADIUS_BLOCKS: i32 = 3;
-pub const TEXT_SIZE: f32 = 50.0;
-pub const TEXT_PAD: f32 = 6.0;
+pub const TEXT_SIZE: f32 = 48.0;
+pub const TEXT_PAD: f32 = 5.0;
 pub const TEXT_BORDER_RGB: u32 = 0xECECEC;
-pub const TEXT_BG_RGB: u32 = 0xF2F2C2;
+// Chỉnh theo đo pixel: trên nền 37, Zalo cho (174,174,142).
+pub const TEXT_BG_RGB: u32 = 0xF3F3C3;
+pub const TEXT_DY: f32 = 2.0;
 pub const TEXT_BG_ALPHA: f32 = 0.67;
 pub const TOOLTIP_SIZE: f32 = 20.0;
 pub const TOOLTIP_MS: u32 = 700;

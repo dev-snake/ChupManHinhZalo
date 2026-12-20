@@ -246,7 +246,7 @@ pub unsafe fn draw_text(c: &Ctx, x: f32, y: f32, text: &str, brush: &ID2D1SolidC
     let w: Vec<u16> = text.encode_utf16().collect();
     let r = D2D_RECT_F {
         left: x,
-        top: y,
+        top: y + c.pad * crate::theme::TEXT_DY / crate::theme::TEXT_PAD,
         right: x + 100_000.0,
         bottom: y + 100_000.0,
     };
