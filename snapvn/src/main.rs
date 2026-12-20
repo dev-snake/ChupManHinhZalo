@@ -1,13 +1,18 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod annot;
 mod capture;
 mod config;
 mod geom;
+mod icons;
 mod output;
 mod overlay;
+mod save;
 mod theme;
+mod toolbar;
 mod tray;
 
+use output::Image;
 use overlay::{Action, Gfx, Overlay};
 use std::cell::RefCell;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -94,6 +99,60 @@ fn snap() {
     }
 }
 
+/// Ghép Ảnh kết quả từ Lớp phủ đang mở; không giữ borrow khi trả về.
+fn compose() -> Option<(Image, HWND, u32)> {
+    APP.with(|a| {
+        let a = a.try_borrow().ok()?;
+        let gfx = &a.as_ref()?.gfx;
+        OVERLAY.with(|o| {
+            let mut o = o.try_borrow_mut().ok()?;
+            let ov = o.as_mut()?;
+            Some((ov.compose(gfx)?, ov.hwnd, ov.dpi()))
+        })
+    })
+}
+
+/// Copy, nút ✓, Enter (REQ-70..73, REQ-85).
+fn copy_out() {
+    let Some((img, _, _)) = compose() else { return };
+    if output::to_clipboard(app_hwnd(), &img) {
+        close_overlay();
+    } else {
+        notify(theme::MSG_CLIPBOARD_FAIL);
+    }
+}
+
+fn set_modal(on: bool) {
+    OVERLAY.with(|o| {
+        if let Some(ov) = o.borrow_mut().as_mut() {
+            ov.modal = on;
+        }
+    });
+}
+
+/// Lưu PNG (REQ-75..79, REQ-84). Hộp thoại chạy khi không giữ borrow.
+fn save_out() {
+    let Some(hwnd) = OVERLAY.with(|o| o.borrow().as_ref().map(|ov| ov.hwnd)) else {
+        return;
+    };
+    set_modal(true);
+    let path = save::ask_path(hwnd);
+    set_modal(false);
+    unsafe {
+        let _ = SetForegroundWindow(hwnd);
+    }
+    let Some(path) = path else { return };
+    let Some((img, _, dpi)) = compose() else {
+        return;
+    };
+    match save::write_png(&path, &img, dpi) {
+        Ok(()) => close_overlay(),
+        Err(e) => notify(&theme::save_failed(
+            e.message().trim_end_matches(['.', '\r', '\n']),
+        )),
+    }
+}
+
 /// Đóng Lớp phủ và giải phóng Ảnh đóng băng (REQ-80, REQ-83).
 fn close_overlay() {
     if let Some(ov) = OVERLAY.with(|o| o.try_borrow_mut().ok().and_then(|mut o| o.take())) {
@@ -170,13 +229,8 @@ unsafe extern "system" fn overlay_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
                 match act {
                     Action::None => {}
                     Action::Close => close_overlay(),
-                    Action::Copy(img) => {
-                        if output::to_clipboard(app_hwnd(), &img) {
-                            close_overlay();
-                        } else {
-                            notify(theme::MSG_CLIPBOARD_FAIL);
-                        }
-                    }
+                    Action::Copy => copy_out(),
+                    Action::Save => save_out(),
                     #[cfg(feature = "fault")]
                     Action::Fault => panic!("fault injection"),
                 }
@@ -259,6 +313,10 @@ fn signal_running_instance() {
 
 fn main() -> windows::core::Result<()> {
     unsafe {
+        let _ = windows::Win32::System::Com::CoInitializeEx(
+            None,
+            windows::Win32::System::Com::COINIT_APARTMENTTHREADED,
+        );
         let _mutex = CreateMutexW(None, true, w!("Local\\SnapVN.Singleton"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             signal_running_instance();

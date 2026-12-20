@@ -64,3 +64,55 @@ pub fn hotkey_taken(name: &str) -> String {
 pub fn px(v: f32, dpi: u32) -> f32 {
     v * dpi as f32 / BASE_DPI
 }
+
+// ---- Story 2: Bảng công cụ, Thanh hành động, chú thích (danh sách kiểm C, D, E) ----
+pub const CELL: f32 = 68.0;
+pub const BAR_GAP: f32 = 6.0;
+pub const POPUP_GAP: f32 = 6.0;
+/// Icon của Zalo rộng khoảng 31 px trên ô 68 px (đo từ `obs-r2/12`).
+pub const ICON_SCALE: f32 = 1.45;
+pub const BAR_RGB: u32 = 0x222222;
+pub const CELL_ON_RGB: u32 = 0x000000;
+pub const POPUP_HOVER_RGB: u32 = 0xEDEDED;
+pub const OK_RGB: u32 = 0x00B64D;
+pub const DOT_RGB: u32 = 0xFF3B30;
+pub const DIVIDER_RGB: u32 = 0xF1F3F4;
+pub const SLIDER_MAX_RGB: u32 = 0xD7D7D7;
+pub const SWATCHES: [u32; 4] = [0xFF0000, 0x7ED321, 0x0000FF, 0x000000];
+pub const SWATCH_D: f32 = 24.0;
+pub const DEFAULT_COLOR: u32 = 0xFF0000;
+pub const DEFAULT_WIDTH: f32 = 4.0;
+pub const WIDTH_MIN: f32 = 2.0;
+pub const WIDTH_MAX: f32 = 12.0;
+pub const MOSAIC_BLOCK: f32 = 8.0;
+pub const MOSAIC_RADIUS_BLOCKS: i32 = 3;
+pub const TEXT_SIZE: f32 = 50.0;
+pub const TEXT_PAD: f32 = 6.0;
+pub const TEXT_BORDER_RGB: u32 = 0xECECEC;
+pub const TEXT_BG_RGB: u32 = 0xF2F2C2;
+pub const TEXT_BG_ALPHA: f32 = 0.67;
+pub const TOOLTIP_SIZE: f32 = 20.0;
+pub const TOOLTIP_MS: u32 = 700;
+pub const TOOL_TIPS: [&str; 6] = [
+    "Chú thích (Alt+T)",
+    "Vẽ (Alt+D)",
+    "Vẽ hình",
+    "Làm mờ (Alt+B)",
+    "Chọn màu, nét vẽ",
+    "Undo (Ctrl+Z)",
+];
+pub const ACTION_TIPS: [&str; 4] = [
+    "Thoát (ESC)",
+    "Lưu (Ctrl+S)",
+    "Copy (Ctrl+C)",
+    "Copy và thoát (Enter)",
+];
+pub const SAVE_FILTER: &str = "PNG image (*.png)";
+
+pub fn save_failed(reason: &str) -> String {
+    format!("Không lưu được tệp: {reason}.")
+}
+
+pub fn default_file_name(unix_secs: u64) -> String {
+    format!("screenshot_{unix_secs}")
+}
