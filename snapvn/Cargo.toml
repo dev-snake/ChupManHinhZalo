@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "SnapVN — công cụ chụp màn hình độc lập trên Windows"
 publish = false
+license = "MIT"
 
 [features]
 timing = []

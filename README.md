@@ -2,6 +2,7 @@
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D4)
 ![Rust](https://img.shields.io/badge/rust-stable%20MSVC-orange)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 Công cụ chụp màn hình cho Windows, chạy nền và gọi bằng phím tắt. Chụp một vùng, chú thích, rồi copy hoặc lưu thành PNG. Giao diện và thao tác theo phần chụp màn hình của Zalo PC, nhưng chạy độc lập, không cần cài hay mở Zalo.
 
@@ -112,4 +113,4 @@ Dự án không dùng file, icon, ảnh hay dịch vụ nào của Zalo, và ch�
 
 ## Giấy phép
 
-Chưa chọn giấy phép.
+[MIT](LICENSE)
