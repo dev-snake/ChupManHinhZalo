@@ -1,109 +1,115 @@
 # SnapVN
 
-Công cụ chụp màn hình độc lập cho Windows. Chạy nền ở Khay hệ thống, bấm **Ctrl+Alt+Z** để chụp một vùng màn hình, chú thích rồi Copy hoặc Lưu. Giao diện và hành vi bám sát phần chụp màn hình của Zalo PC 26.12.10, nhưng không cần mở Zalo.
+![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D4)
+![Rust](https://img.shields.io/badge/rust-stable%20MSVC-orange)
 
-> Ứng dụng là một tệp `.exe` nhỏ, viết bằng Rust, chỉ phụ thuộc crate `windows`. Không gửi ảnh hay dữ liệu nào ra khỏi máy.
+Công cụ chụp màn hình cho Windows, chạy nền và gọi bằng phím tắt. Chụp một vùng, chú thích, rồi copy hoặc lưu thành PNG. Giao diện và thao tác theo phần chụp màn hình của Zalo PC, nhưng chạy độc lập, không cần cài hay mở Zalo.
 
-## Tính năng
+Một tệp `.exe` duy nhất, viết bằng Rust, chỉ phụ thuộc crate [`windows`](https://crates.io/crates/windows). Ảnh chụp không bao giờ rời khỏi máy.
 
-- **Chụp vùng**: kéo chuột chọn vùng, có Kính lúp 4x và nhãn toạ độ. Giữ Shift để di chuyển vùng chọn, kéo các chấm để đổi cỡ.
-- **Chú thích**: văn bản, nét vẽ tay, hình (mũi tên, ellipse, chữ nhật), làm mờ (mosaic), chọn màu và độ dày nét, Undo.
-- **Xuất ảnh**: Copy vào clipboard, hoặc Lưu thành PNG qua hộp thoại Save (mặc định thư mục Documents, tên `screenshot_<giây Unix>`).
-- **Sống cùng Windows**: biểu tượng Khay với menu `Chụp ngay` / `Cài đặt…` / `Thoát SnapVN`, đổi Phím chụp, tuỳ chọn khởi động cùng Windows (ghi vào `HKCU\...\Run`, không cần quyền quản trị).
-- **Một bản duy nhất**: mở lần hai thì giữ nguyên bản đang chạy.
+## Cài đặt
 
-## Phím tắt
+Chưa có bản phát hành dựng sẵn. Build từ mã nguồn (xem [Build](#build)), sau đó chạy `snapvn.exe`. Biểu tượng SnapVN sẽ hiện ở khay hệ thống.
 
-Trong Lớp phủ chụp màn hình:
+Yêu cầu: Windows 11 x64. Windows 10 chưa được hỗ trợ chính thức.
+
+## Sử dụng
+
+Nhấn `Ctrl+Alt+Z` (hoặc chuột phải vào biểu tượng ở khay, chọn **Chụp ngay**), kéo chuột chọn vùng cần chụp, dùng thanh công cụ để chú thích, rồi `Enter` để copy và thoát.
 
 | Phím | Tác dụng |
 | --- | --- |
 | `Ctrl+Alt+Z` | Bắt đầu chụp (đổi được trong Cài đặt) |
-| `Alt+T` | Công cụ Chú thích (văn bản) |
+| `Alt+T` | Ghi chú văn bản |
 | `Alt+D` | Vẽ tay |
-| `Alt+A` / `Alt+C` / `Alt+R` | Vẽ mũi tên / hình tròn / hình chữ nhật |
-| `Alt+B` | Làm mờ |
-| `Ctrl+Z` | Undo |
-| `Ctrl+C` | Copy |
+| `Alt+A` / `Alt+C` / `Alt+R` | Mũi tên / hình tròn / hình chữ nhật |
+| `Alt+B` | Làm mờ (mosaic) |
+| `Ctrl+Z` | Hoàn tác |
+| `Ctrl+C` | Copy ảnh vào clipboard |
 | `Ctrl+S` | Lưu thành PNG |
 | `Enter` | Copy và thoát |
-| `Esc` | Thoát |
+| `Esc` | Thoát, không làm gì |
 
-Phím chụp phải có Ctrl hoặc Alt. Nếu tổ hợp đã bị ứng dụng khác chiếm, SnapVN từ chối và giữ phím cũ.
+Giữ `Shift` khi đang chọn vùng để di chuyển vùng đó. Ảnh chỉ được ghi ra clipboard hoặc tệp khi bạn chọn Copy, Lưu hoặc nhấn `Enter`.
 
-## Yêu cầu
+### Cài đặt
 
-- Windows 11 x64 (Windows 10 sẽ làm sau).
-- Để build: Rust stable, toolchain MSVC (`x86_64-pc-windows-msvc`).
+Mở từ menu khay, mục **Cài đặt…**:
 
-## Build và chạy
+- Đổi phím chụp. Tổ hợp phải có `Ctrl` hoặc `Alt`; nếu bị ứng dụng khác chiếm, SnapVN giữ phím cũ.
+- Bật hoặc tắt khởi động cùng Windows (ghi vào `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, không cần quyền quản trị).
 
-```powershell
-cargo build --release --manifest-path snapvn/Cargo.toml
-```
-
-Tệp chạy nằm ở `snapvn/target/release/snapvn.exe`. Chạy tệp này, biểu tượng SnapVN xuất hiện ở Khay; bấm `Ctrl+Alt+Z` để chụp.
-
-### Kiểm tra chất lượng
-
-```powershell
-cargo clippy --manifest-path snapvn/Cargo.toml -- -D warnings
-cargo test --manifest-path snapvn/Cargo.toml
-```
-
-### Feature để phát triển
-
-| Feature | Dùng để |
-| --- | --- |
-| `timing` | Ghi độ trễ mở Lớp phủ vào `%LOCALAPPDATA%\SnapVN\timing.log` |
-| `fault` | Thử panic: bấm `F` trong Lớp phủ |
-
-```powershell
-cargo build --release --features timing --manifest-path snapvn/Cargo.toml
-```
-
-## Cấu hình
-
-Cài đặt lưu ở `%APPDATA%\SnapVN\config.toml`:
+Cấu hình lưu tại `%APPDATA%\SnapVN\config.toml`:
 
 ```toml
 version = 1
 hotkey = "Ctrl+Alt+Z"
 ```
 
-Nên đổi phím trong cửa sổ `Cài đặt…` ở Khay thay vì sửa tay.
+## Build
 
-## Mục tiêu chất lượng
+Cần Rust stable với toolchain MSVC.
 
-| OKR | Mục tiêu |
-| --- | --- |
-| Độ giống Zalo | Lệch tối đa 1 px, hành vi khớp. Kết quả đối chiếu: [okr1-results.md](_bmad-output/epic-chup-man-hinh/tickets/okr1-results.md) |
-| Bộ nhớ khi chờ | ≤ 100 MB |
-| Độ trễ mở Lớp phủ | ≤ 300 ms |
-
-## Nguyên tắc bất biến
-
-SnapVN không phụ thuộc Zalo: chạy được khi Zalo không chạy, không chứa tài sản (file, icon, ảnh) của Zalo, không gọi dịch vụ của Zalo, dùng tên và biểu tượng riêng. Ứng dụng chỉ ghi clipboard hoặc tệp khi người dùng chọn Copy, Lưu hoặc nhấn Enter.
-
-## Cấu trúc thư mục
-
-```text
-snapvn/                      Mã nguồn Rust
-  src/main.rs                Vòng lặp thông điệp, phím tắt toàn cục, một bản duy nhất
-  src/overlay.rs             Lớp phủ chọn vùng, Kính lúp, xử lý phím và chuột
-  src/capture.rs             Chụp và đóng băng màn hình
-  src/annot.rs, toolbar.rs   Dấu vẽ và hai thanh công cụ
-  src/save.rs, output.rs     Ghép ảnh kết quả (WIC), hộp thoại Lưu, clipboard
-  src/tray.rs, settings.rs   Khay hệ thống và cửa sổ Cài đặt
-  src/config.rs, autostart.rs  Cấu hình và khởi động cùng Windows
-  src/theme.rs               Hằng số giao diện và chuỗi chữ
-_bmad-output/                Tài liệu dự án
-  epic-chup-man-hinh/        PRD, UX, kiến trúc, các story và kết quả OKR
-  research-zalo-screenshot-tool/  Nghiên cứu và số đo chuẩn của Zalo
+```powershell
+cargo build --release --manifest-path snapvn/Cargo.toml
 ```
 
-## Tài liệu
+Kết quả: `snapvn/target/release/snapvn.exe`.
 
-- [Epic](_bmad-output/epic-chup-man-hinh/epic-chup-man-hinh.md): mục tiêu, yêu cầu (REQ) và bất biến (INV)
-- [Kiến trúc](_bmad-output/epic-chup-man-hinh/arch-epic-snapvn/arch-epic-snapvn.md)
-- [Danh sách kiểm OKR-1](_bmad-output/research-zalo-screenshot-tool/okr1-checklist.md)
+Kiểm tra trước khi gửi thay đổi:
+
+```powershell
+cargo clippy --manifest-path snapvn/Cargo.toml -- -D warnings
+cargo test --manifest-path snapvn/Cargo.toml
+```
+
+Hai feature dùng khi phát triển:
+
+| Feature | Tác dụng |
+| --- | --- |
+| `timing` | Ghi độ trễ mở lớp phủ vào `%LOCALAPPDATA%\SnapVN\timing.log` |
+| `fault` | Bấm `F` trong lớp phủ để cố ý gây panic, dùng thử xử lý lỗi |
+
+```powershell
+cargo build --release --features timing --manifest-path snapvn/Cargo.toml
+```
+
+## Mục tiêu hiệu năng
+
+| Chỉ số | Mục tiêu |
+| --- | --- |
+| Bộ nhớ khi chờ | ≤ 100 MB |
+| Từ lúc nhấn phím đến lúc lớp phủ hiện | ≤ 300 ms |
+| Độ lệch giao diện so với Zalo PC 26.12.10 | ≤ 1 px |
+
+Kết quả đối chiếu giao diện: [okr1-results.md](_bmad-output/epic-chup-man-hinh/tickets/okr1-results.md).
+
+## Cấu trúc mã nguồn
+
+```text
+snapvn/src/
+  main.rs         vòng lặp thông điệp, phím tắt toàn cục, một bản chạy duy nhất
+  overlay.rs      lớp phủ chọn vùng, kính lúp, xử lý phím và chuột
+  capture.rs      chụp và đóng băng màn hình
+  annot.rs        các dấu vẽ
+  toolbar.rs      thanh công cụ và thanh hành động
+  save.rs         ghép ảnh kết quả (WIC), hộp thoại lưu
+  output.rs       clipboard, cắt ảnh
+  tray.rs         biểu tượng và menu khay
+  settings.rs     cửa sổ cài đặt
+  config.rs       đọc và ghi config.toml
+  autostart.rs    khởi động cùng Windows
+  theme.rs        màu, kích thước, chuỗi chữ
+```
+
+Tài liệu thiết kế (PRD, UX, kiến trúc, danh sách yêu cầu) nằm trong [`_bmad-output/`](_bmad-output/epic-chup-man-hinh/epic-chup-man-hinh.md).
+
+## Đóng góp
+
+Mở issue hoặc pull request. Trước khi gửi, chạy `cargo clippy` và `cargo test` như ở trên và đảm bảo không có cảnh báo.
+
+Dự án không dùng file, icon, ảnh hay dịch vụ nào của Zalo, và chỉ nhằm tái tạo trải nghiệm chụp màn hình. Vui lòng giữ nguyên điều này khi đóng góp.
+
+## Giấy phép
+
+Chưa chọn giấy phép.
