@@ -15,6 +15,7 @@ PORTAL, PATH = "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/deskto
 BUS = Gio.bus_get_sync(Gio.BusType.SESSION)
 OUT, TOKEN = "/tmp/probe/", "/mnt/spike/token"
 V = GLib.Variant
+GUARD = int(os.environ.get("GUARD", 0))
 os.makedirs(OUT, exist_ok=True)
 
 SNI = """<node><interface name="org.kde.StatusNotifierItem">
@@ -106,6 +107,11 @@ def capture(i, how, delay=0):
                      "restore_token": V("s", open(TOKEN).read())}, selected)
 
         def selected(*_a):
+            wait = GUARD - ms()  # GUARD: Start không sớm hơn chừng này ms kể từ lúc gọi Screenshot
+            GLib.timeout_add(wait, start) if wait > 0 else start()
+
+        def start():
+            st["start"] = ms()
             request(sc, "Start", "(osa{sv})", (ses["p"], ""), {}, started)
 
         def started(_c, r):
@@ -133,7 +139,7 @@ def capture(i, how, delay=0):
     guard = GLib.timeout_add_seconds(12, lambda: os._exit(print(f"quá giờ {st}", flush=True) or 1))
     loop.run()
     GLib.source_remove(guard)
-    print(how, i, {k: st[k] for k in ("cast", "stop", "shot")}, flush=True)
+    print(how, i, {k: st.get(k) for k in ("start", "cast", "stop", "shot")}, flush=True)
 
 
 if sys.argv[1] == "tray":

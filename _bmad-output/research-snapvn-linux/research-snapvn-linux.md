@@ -86,7 +86,7 @@ Cùng máy ảo, 1920x1200, 150%. Mã: `spike/probe.py`, `probe_diff.py`, `probe
 
 - **Khay chạy được:** biểu tượng gửi qua D-Bus (StatusNotifierItem) hiện trên thanh trên. Khi biểu tượng chia sẻ xuất hiện, nó **đẩy biểu tượng Khay sang trái 93 px**, nên vùng dính rộng 126x40 px chứ không phải 84x40 px.
 - **Vá bằng ảnh sạch trước đó đúng từng điểm ảnh:** lấy vùng khác nhau giữa ảnh sạch và khung ScreenCast của lần chụp nguội, chép đè lên ảnh của lần chụp sau. Đúng ở các lần chụp cách 1 giây. Khi đồng hồ nhảy phút, vùng vá không đụng tới đồng hồ. Mới thử với Khay đứng yên.
-- **Cuộc đua giữa hai đường:** gọi Screenshot muộn hơn ScreenCast 25 ms thì ảnh "sạch" của lần chụp nguội đã dính biểu tượng (thử 25, 50, 75, 100 ms, mỗi mức một lần).
+- **Cuộc đua giữa hai đường:** gọi Screenshot muộn hơn ScreenCast 25 ms thì ảnh "sạch" của lần chụp nguội đã dính biểu tượng (thử 25, 50, 75, 100 ms, mỗi mức một lần). Trong lần chụp bình thường, lệnh `Start` của ScreenCast đi sau lệnh Screenshot 44 đến 65 ms và ảnh sạch không dính. Ép `Start` không sớm hơn 60 ms (`GUARD=60`) thì bốn lần chụp nguội đều sạch, khung đầu vẫn đến sau 120 đến 131 ms.
 - **API riêng `org.gnome.Mutter.ScreenCast` không dùng được:** khung hình đến sau 91 đến 134 ms, nhưng ảnh sạch vẫn bị dính vì cuộc đua trên. Mutter ghi rõ API này không hứa tương thích.
 - **Cổng GNOME có thể sập:** `xdg-desktop-portal-gnome` bị segfault một lần khi script thoát giữa chừng. Sau đó phím tắt mất tác dụng dù ứng dụng vẫn chạy, và ScreenCast báo lỗi `Unavailable cursor mode` cho tới khi khởi động lại `xdg-desktop-portal`; Screenshot vẫn chạy.
 - **Đổi phím và tra quyền:** portal GlobalShortcuts có `ConfigureShortcuts`; quyền chụp đọc được từ PermissionStore (`yes`). Mới kiểm là có, chưa thử hộp đổi phím.
