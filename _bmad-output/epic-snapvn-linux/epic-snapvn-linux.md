@@ -190,4 +190,5 @@ Người dùng Ubuntu cài SnapVN bằng một gói `.deb`, nhấn Phím chụp 
 - Assumption: Tệp ảnh do GNOME tự ghi rồi bị SnapVN xoá ngay (REQ-110) không vi phạm INV-6.
 - Assumption: OKR-3 đạt khi trung vị 20 lần ≤ 300 ms và không lần nào quá 500 ms.
 - Assumption: Nhãn công tắc là `Khởi động cùng máy`; bấm biểu tượng Khay mở menu theo cách của Ubuntu.
+- Decision: 2026-12-22 — REQ-112 đạt bằng cách mở trang SnapVN trong Cài đặt GNOME, vì portal phím tắt trên Ubuntu 26.04 không mở được hộp đổi phím (chủ dự án).
 - Parked: OQ-5 — chốt câu hỏi sở hữu trí tuệ trước khi đăng gói công khai (INV-7); không chặn S1 đến S4.
