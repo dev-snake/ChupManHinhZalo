@@ -24,9 +24,14 @@ dependencies = [
 name = "snapvn"
 version = "0.1.0"
 dependencies = [
+ "snapvn-core",
  "windows",
  "windows-numerics",
 ]
+
+[[package]]
+name = "snapvn-core"
+version = "0.1.0"
 
 [[package]]
 name = "syn"

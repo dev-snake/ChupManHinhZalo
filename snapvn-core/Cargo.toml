@@ -1,0 +1,9 @@
+[package]
+name = "snapvn-core"
+version = "0.1.0"
+edition = "2021"
+description = "Hình học, số đo và bố cục dùng chung cho SnapVN trên Windows và Linux"
+publish = false
+license = "MIT"
+
+[dependencies]

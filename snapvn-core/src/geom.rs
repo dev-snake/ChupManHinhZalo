@@ -1,4 +1,4 @@
-//! Hình học của Vùng chọn, không phụ thuộc Win32.
+//! Hình học của Vùng chọn, không phụ thuộc nền tảng nào.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sel {

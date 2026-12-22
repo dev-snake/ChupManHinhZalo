@@ -10,6 +10,9 @@ license = "MIT"
 timing = []
 fault = []
 
+[dependencies.snapvn-core]
+path = "../snapvn-core"
+
 [dependencies.windows]
 version = "=0.101.0"
 features = [
