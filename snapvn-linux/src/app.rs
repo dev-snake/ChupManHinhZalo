@@ -42,7 +42,11 @@ pub struct App {
     ended: Cell<bool>,
     /// Lệnh chụp giữ lại tới khi lần chụp trước dọn xong: thời điểm nhấn và mã kích hoạt.
     pending: RefCell<Option<(i64, Option<String>)>>,
-    rebind: RefCell<Option<glib::SourceId>>,
+    /// Đang gắn lại phím sau khi cổng portal sập; có thêm biến động trong lúc đó; cần đăng ký lại
+    /// app id.
+    restoring: Cell<bool>,
+    restore_again: Cell<bool>,
+    lost_id: Cell<bool>,
 }
 
 pub fn run() -> glib::ExitCode {
@@ -58,7 +62,11 @@ pub fn run() -> glib::ExitCode {
     let app: Rc<OnceCell<Rc<App>>> = Rc::default();
     let slot = app.clone();
     // `startup` chỉ chạy ở bản đầu tiên; bản mở sau chỉ gửi `activate` rồi thoát (REQ-02).
+    // Giữ ứng dụng chạy khi không có cửa sổ. Chỉ giữ ở bản đầu: giữ ở bản mở sau thì nó không thoát.
+    let hold = Rc::new(OnceCell::new());
+    let h = hold.clone();
     gtk.connect_startup(move |gtk| {
+        let _ = h.set(gtk.hold());
         let _ = slot.set(App::start(gtk, portal.clone()));
     });
     gtk.connect_activate(move |_| {
@@ -68,10 +76,7 @@ pub fn run() -> glib::ExitCode {
             }
         }
     });
-    let hold = gtk.hold(); // không có cửa sổ vẫn chạy tiếp
-    let code = gtk.run();
-    drop(hold);
-    code
+    gtk.run()
 }
 
 impl App {
@@ -95,7 +100,9 @@ impl App {
                 busy: Cell::new(false),
                 ended: Cell::new(false),
                 pending: RefCell::default(),
-                rebind: RefCell::default(),
+                restoring: Cell::new(false),
+                restore_again: Cell::new(false),
+                lost_id: Cell::new(false),
             }
         });
         let w = Rc::downgrade(&app);
@@ -109,9 +116,9 @@ impl App {
             Err(e) => eprintln!("snapvn: không tạo được Khay: {e}"),
         }
         let w = Rc::downgrade(&app);
-        let _ = app.watch.set(app.portal.watch(move |new_portal| {
+        let _ = app.watch.set(app.portal.watch(move |main, up| {
             if let Some(a) = w.upgrade() {
-                a.portal_changed(new_portal);
+                a.portal_changed(main, up);
             }
         }));
         cast::preload();
@@ -161,24 +168,36 @@ impl App {
         });
     }
 
-    /// Cổng portal vừa khởi động lại hoặc vừa sập (AD-15).
-    fn portal_changed(self: &Rc<Self>, new_portal: bool) {
-        if new_portal {
-            self.portal.register();
-        }
-        if !self.state.borrow().setup_done {
+    /// Cổng portal hoặc phần GNOME của nó vừa chết hay vừa có chủ mới (AD-15).
+    ///
+    /// Phiên phím tắt chết theo phần GNOME mà không báo gì, nên gắn lại ngay. Lời gọi portal cũng
+    /// đánh thức cổng vừa chết. Phần GNOME có chủ mới là do chính lời gọi đó, không phải làm gì.
+    fn portal_changed(self: &Rc<Self>, main: bool, up: bool) {
+        if !self.state.borrow().setup_done || (!main && up) {
             return;
         }
-        if let Some(id) = self.rebind.take() {
-            id.remove();
+        self.shortcut.close();
+        self.lost_id.set(self.lost_id.get() || main);
+        if self.restoring.replace(true) {
+            self.restore_again.set(true);
+            return;
         }
-        // Đợi cổng ổn định. Lời gọi portal cũng đánh thức phần GNOME nếu nó vừa sập.
-        let me = self.clone();
-        let id = glib::timeout_add_local_once(Duration::from_millis(500), move || {
-            me.rebind.take();
-            me.bind_shortcut(false);
+        let (me, crash) = (self.clone(), self.clone());
+        task::spawn(move || crash.restoring.set(false), async move {
+            for wait in [0, 300, 1000, 3000, 10_000] {
+                glib::timeout_future(Duration::from_millis(wait)).await;
+                me.restore_again.set(false);
+                if me.lost_id.replace(false) {
+                    me.portal.register_again().await;
+                }
+                match me.shortcut.rebind().await {
+                    Ok(_) if !me.restore_again.get() => break,
+                    Ok(_) => {}
+                    Err(e) => eprintln!("snapvn: chưa gắn lại được phím: {e}"),
+                }
+            }
+            me.restoring.set(false);
         });
-        self.rebind.replace(Some(id));
     }
 
     // ---- Quyền ----
@@ -224,7 +243,8 @@ impl App {
         if self.overlay.borrow().is_some() {
             return; // REQ-81
         }
-        if !self.state.borrow().setup_done || self.setup.borrow().is_some() {
+        let asking = self.setup.borrow().as_ref().is_some_and(|s| s.busy());
+        if !self.state.borrow().setup_done || asking {
             return self.open_setup(None, false);
         }
         if self.busy.get() {
@@ -329,6 +349,7 @@ impl App {
         self.ended.set(true);
         let o = self.overlay.take();
         if let Some(o) = o {
+            self.gtk.withdraw_notification(NOTICE); // lỗi clipboard chỉ có nghĩa khi Lớp phủ còn mở
             o.close();
         }
     }

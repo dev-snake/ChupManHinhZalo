@@ -15,6 +15,7 @@ use std::task::{Context, Poll};
 pub const NAME: &str = "org.freedesktop.portal.Desktop";
 pub const PATH: &str = "/org/freedesktop/portal/desktop";
 const IMPL: &str = "org.freedesktop.impl.portal.desktop.gnome";
+const REGISTRY: &str = "org.freedesktop.host.portal.Registry";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const STORE: &str = "org.freedesktop.impl.portal.PermissionStore";
 
@@ -33,6 +34,10 @@ impl std::fmt::Display for Fail {
             Fail::Call(e) => f.write_str(e),
         }
     }
+}
+
+fn register_args() -> Variant {
+    Variant::tuple_from_iter([APP_ID.to_variant(), VariantDict::new(None).end()])
 }
 
 pub struct Portal {
@@ -100,20 +105,40 @@ impl Portal {
     }
 
     /// Đăng ký app id. Phải chạy trước mọi lời gọi portal khác trên kết nối này, kể cả của GTK.
-    pub fn register(&self) {
-        let args = Variant::tuple_from_iter([APP_ID.to_variant(), VariantDict::new(None).end()]);
+    fn register(&self) {
         if let Err(e) = self.bus.call_sync(
             Some(NAME),
             PATH,
-            "org.freedesktop.host.portal.Registry",
+            REGISTRY,
             "Register",
-            Some(&args),
+            Some(&register_args()),
             None,
             gio::DBusCallFlags::NONE,
             3000,
             gio::Cancellable::NONE,
         ) {
             eprintln!("snapvn: không đăng ký được app id: {}", e.message());
+        }
+    }
+
+    /// Đăng ký lại với cổng vừa khởi động lại; lời gọi này cũng đánh thức cổng nếu nó đã chết.
+    pub async fn register_again(&self) {
+        let r = self
+            .bus
+            .call_future(
+                Some(NAME),
+                PATH,
+                REGISTRY,
+                "Register",
+                Some(&register_args()),
+                None,
+                gio::DBusCallFlags::NONE,
+                5000,
+            )
+            .await;
+        if let Err(e) = r {
+            // Hai biến động liền nhau thì lần sau báo đã đăng ký rồi.
+            eprintln!("snapvn: đăng ký lại app id: {}", e.message());
         }
     }
 
@@ -224,9 +249,8 @@ impl Portal {
             .next()
     }
 
-    /// Báo khi cổng portal hoặc phần GNOME của nó đổi chủ; tham số là `true` khi có chủ mới của
-    /// cổng chính, lúc đó app id phải đăng ký lại.
-    pub fn watch(&self, f: impl Fn(bool) + 'static) -> Vec<gio::SignalSubscription> {
+    /// Báo khi cổng portal (`main`) hoặc phần GNOME của nó đổi chủ; `up` là có chủ mới hay vừa mất.
+    pub fn watch(&self, f: impl Fn(bool, bool) + 'static) -> Vec<gio::SignalSubscription> {
         let f = Rc::new(f);
         [NAME, IMPL]
             .map(|name| {
@@ -243,7 +267,7 @@ impl Portal {
                             .parameters
                             .try_child_value(2)
                             .and_then(|v| v.get::<String>());
-                        f(name == NAME && new.is_some_and(|n| !n.is_empty()));
+                        f(name == NAME, new.is_some_and(|n| !n.is_empty()));
                     },
                 )
             })

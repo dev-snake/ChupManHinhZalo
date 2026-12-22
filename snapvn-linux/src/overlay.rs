@@ -208,8 +208,8 @@ struct Inner {
     copying: Cell<bool>,
     active: Cell<bool>,
     closed: Cell<bool>,
-    /// Khung đầu đã vẽ.
-    shown: Cell<bool>,
+    /// Số khung đã vẽ, đếm tới 2.
+    paints: Cell<u8>,
     hint_timer: RefCell<Option<glib::SourceId>>,
     /// Số khung gần nhất đã ghi và các mốc lên màn hình khi kéo chọn (T-3).
     #[cfg(feature = "timing")]
@@ -262,7 +262,7 @@ impl Overlay {
             copying: Cell::new(false),
             active: Cell::new(false),
             closed: Cell::new(false),
-            shown: Cell::new(false),
+            paints: Cell::new(0),
             hint_timer: RefCell::new(None),
             #[cfg(feature = "timing")]
             frames: RefCell::default(),
@@ -424,28 +424,31 @@ impl Inner {
         });
     }
 
-    /// Khung đầu vừa vẽ xong: bắt đầu đếm 5 giây của Hộp gợi ý (REQ-31).
-    fn after_paint(self: &Rc<Self>, _clock: &gdk::FrameClock) {
+    /// Theo dõi khung hình đầu, rồi bắt đầu đếm 5 giây của Hộp gợi ý (REQ-31).
+    fn after_paint(self: &Rc<Self>, clock: &gdk::FrameClock) {
         #[cfg(feature = "timing")]
         if self.select(|s| s.drag != Drag::None) == Some(true) {
-            self.note_frame(_clock);
+            self.note_frame(clock);
         }
-        if !self.canvas.imp().painted.get() || self.shown.replace(true) {
+        if !self.canvas.imp().painted.get() || self.paints.get() > 1 {
             return;
         }
-        timing::mark("painted_ms");
-        #[cfg(feature = "timing")]
-        {
-            let (c, n) = (_clock.clone(), _clock.frame_counter());
-            glib::timeout_add_local_once(Duration::from_millis(150), move || {
-                if let Some(t) = c
-                    .timings(n)
-                    .map(|t| t.presentation_time())
-                    .filter(|t| *t > 0)
-                {
-                    timing::mark_at("shown_ms", t);
-                }
-            });
+        self.paints.set(self.paints.get() + 1);
+        if self.paints.get() == 1 {
+            timing::mark("painted_ms");
+            #[cfg(feature = "timing")]
+            {
+                let (c, n) = (clock.clone(), clock.frame_counter());
+                glib::timeout_add_local_once(Duration::from_millis(150), move || {
+                    let t = c.timings(n).map(|t| t.presentation_time());
+                    if let Some(t) = t.filter(|t| *t > 0) {
+                        timing::mark_at("shown_ms", t);
+                    }
+                });
+            }
+            // Đồng hồ khung chỉ chạy tiếp khi khung này đã lên màn hình; đếm giờ từ lúc đó.
+            clock.request_phase(gdk::FrameClockPhase::PAINT);
+            return;
         }
         let me = Rc::downgrade(self);
         let id =

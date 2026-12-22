@@ -112,6 +112,11 @@ impl Setup {
         me
     }
 
+    /// Đang xin một quyền, hoặc đang chờ biểu tượng chia sẻ biến mất.
+    pub fn busy(&self) -> bool {
+        self.busy.get()
+    }
+
     pub fn say(&self, s: &str) {
         self.note.set_label(s);
         self.note.set_visible(!s.is_empty());
