@@ -12,9 +12,9 @@ Công cụ chụp màn hình chạy nền, gọi bằng phím tắt. Chụp mộ
 | Bản | Thư mục | Tình trạng |
 | --- | --- | --- |
 | Windows 11 x64 | [`windows/`](windows) | Đủ chức năng. Windows 10 chưa được hỗ trợ |
-| Ubuntu 26.04, GNOME Wayland | [`linux/`](linux) | Đang phát triển: chụp, chú thích, lưu, Khay, Cài đặt và tự khởi động đã kiểm trong máy ảo, chưa kiểm trên máy thật, chưa có gói `.deb` |
+| Ubuntu 26.04, GNOME Wayland | [`linux/`](linux) | Đang phát triển: chụp, chú thích, lưu, Khay, Cài đặt và tự khởi động đã kiểm trong máy ảo, chưa kiểm trên máy thật |
 
-Chưa có bản phát hành dựng sẵn, cần build từ mã nguồn.
+Chưa có bản đăng công khai để tải về. Cách dựng gói cài (`.zip` cho Windows, `.deb` cho Ubuntu), cài, chạy thử và gỡ: **[INSTALL.md](INSTALL.md)**.
 
 Không hỗ trợ: OCR, nhiều màn hình, giao diện ngoài tiếng Việt. Riêng Linux không hỗ trợ Ubuntu 24.04 trở về trước, KDE và desktop khác, phiên X11, Flatpak, Snap.
 
@@ -45,7 +45,7 @@ cargo build --release --manifest-path linux/Cargo.toml
 bash linux/install-dev.sh
 ```
 
-Script chép tệp chạy vào `~/.local/bin/snapvn` cùng tệp `.desktop` và biểu tượng. Đây là cách cài tạm cho tới khi có gói `.deb`. Gỡ bằng `bash linux/install-dev.sh --remove`. Nếu đặt `CARGO_TARGET_DIR`, truyền đường dẫn tệp chạy: `bash linux/install-dev.sh "$CARGO_TARGET_DIR/release/snapvn"`.
+Script chép tệp chạy vào `~/.local/bin/snapvn` cùng tệp `.desktop` và biểu tượng. Đây là cách cài nhanh khi phát triển; để dùng thật thì dựng gói `.deb` theo [INSTALL.md](INSTALL.md). Gỡ bằng `bash linux/install-dev.sh --remove`. Nếu đặt `CARGO_TARGET_DIR`, truyền đường dẫn tệp chạy: `bash linux/install-dev.sh "$CARGO_TARGET_DIR/release/snapvn"`.
 
 Mở **SnapVN** từ danh sách ứng dụng. Lần đầu, cửa sổ **Thiết lập SnapVN** xin ba quyền của GNOME:
 
