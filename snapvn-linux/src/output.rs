@@ -1,9 +1,11 @@
-//! Ảnh kết quả: cắt, nén PNG, đặt vào clipboard (REQ-67, REQ-69, REQ-70, REQ-111).
+//! Ảnh kết quả: cắt, nén PNG, đặt vào clipboard, ghi tệp (REQ-67, REQ-69, REQ-70, REQ-77, REQ-111).
 
 use crate::fault;
 use gtk4::prelude::*;
 use gtk4::{gdk, glib};
 use snapvn_core::geom::Rect;
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
 
 /// Ảnh RGB 24 bit liền dòng.
 pub struct Image {
@@ -70,6 +72,41 @@ pub fn to_clipboard(cb: &gdk::Clipboard, png: Vec<u8>) -> Result<(), String> {
     cb.set_content(Some(&provider)).map_err(|e| e.to_string())
 }
 
+/// Đường dẫn có đuôi `.png`. Hộp thoại chỉ hỏi ghi đè với đúng tên người dùng gõ, nên khi phải thêm
+/// đuôi mà tệp đó đã có thì báo lỗi.
+pub fn png_path(chosen: PathBuf) -> Result<PathBuf, String> {
+    let has = |e: &std::ffi::OsStr| e.eq_ignore_ascii_case("png");
+    if chosen.extension().is_some_and(has) {
+        return Ok(chosen);
+    }
+    let mut name = chosen.into_os_string();
+    name.push(".png");
+    let path = PathBuf::from(name);
+    if path.exists() {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        return Err(format!("đã có tệp {name}"));
+    }
+    Ok(path)
+}
+
+/// Ghi tệp (REQ-77). Ghi vào tệp tạm cùng thư mục rồi đổi tên, để lỗi giữa chừng không làm hỏng tệp cũ.
+pub fn save(path: &Path, png: &[u8]) -> Result<(), String> {
+    let dir = path.parent().ok_or("đường dẫn không có thư mục")?;
+    let tmp = dir.join(format!(".snapvn-{}.tmp", std::process::id()));
+    let r = std::fs::File::create(&tmp)
+        .and_then(|mut f| f.write_all(png).and_then(|_| f.sync_all()))
+        .and_then(|_| std::fs::rename(&tmp, path));
+    r.map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        match e.kind() {
+            ErrorKind::PermissionDenied => "không có quyền ghi vào thư mục này".into(),
+            ErrorKind::StorageFull => "ổ đĩa đã đầy".into(),
+            ErrorKind::NotFound => "không tìm thấy thư mục".into(),
+            _ => e.to_string(),
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,5 +146,21 @@ mod tests {
     fn crc_matches_the_png_reference() {
         // Khối pHYs của ảnh 96 dpi do libpng ghi.
         assert_eq!(phys(96)[17..], [0x95, 0x2B, 0x0E, 0x1B]);
+    }
+
+    #[test]
+    fn a_missing_suffix_is_added_and_never_overwrites() {
+        let dir = std::env::temp_dir().join(format!("snapvn-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = |n: &str| dir.join(n);
+        assert_eq!(png_path(p("a.PNG")), Ok(p("a.PNG")));
+        assert_eq!(png_path(p("a.b")), Ok(p("a.b.png")));
+        save(&p("a.b.png"), b"1").unwrap();
+        assert_eq!(png_path(p("a.b")), Err("đã có tệp a.b.png".into()));
+        save(&p("a.b.png"), b"22").unwrap(); // hộp thoại đã hỏi ghi đè
+        assert_eq!(std::fs::read(p("a.b.png")).unwrap(), b"22");
+        assert!(save(&p("khong/co.png"), b"1").is_err());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1); // không để lại tệp tạm
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

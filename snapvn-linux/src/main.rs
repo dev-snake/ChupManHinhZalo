@@ -1,8 +1,11 @@
 //! SnapVN cho Ubuntu GNOME: chụp vùng màn hình trên Wayland.
 
+mod annot;
 mod app;
+mod board;
 mod capture;
 mod cast;
+mod entry;
 mod fault;
 mod output;
 mod overlay;

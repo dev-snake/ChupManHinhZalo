@@ -38,7 +38,7 @@ pub struct App {
     watch: OnceCell<Vec<gio::SignalSubscription>>,
     /// Một lần chụp đang chạy, kể cả khi Lớp phủ của nó đã đóng.
     busy: Cell<bool>,
-    /// Lần chụp đang chạy đã kết thúc với người dùng (ESC, Copy hoặc lỗi).
+    /// Lần chụp đang chạy đã kết thúc với người dùng (ESC, Copy, Lưu hoặc lỗi).
     ended: Cell<bool>,
     /// Lệnh chụp giữ lại tới khi lần chụp trước dọn xong: thời điểm nhấn và mã kích hoạt.
     pending: RefCell<Option<(i64, Option<String>)>>,
@@ -365,14 +365,14 @@ impl App {
 
     fn outcome(self: &Rc<Self>, out: Outcome) {
         match out {
-            Outcome::Copied | Outcome::Cancelled => self.reset(),
+            Outcome::Done | Outcome::Cancelled => self.reset(),
             Outcome::Crashed => {
                 eprintln!("snapvn: Lớp phủ bị panic, đã đóng");
                 self.reset();
             }
-            Outcome::Failed(e) => {
-                eprintln!("snapvn: không chép được ảnh: {e}");
-                self.notify(theme::MSG_CLIPBOARD_FAIL); // REQ-111
+            Outcome::Failed(say, why) => {
+                eprintln!("snapvn: không xuất được ảnh: {why}");
+                self.notify(&say); // REQ-84, REQ-111
             }
         }
     }
