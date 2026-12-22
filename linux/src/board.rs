@@ -1,6 +1,6 @@
 //! Trạng thái của Lớp phủ: Vùng chọn, công cụ và Dấu vẽ (REQ-33 đến REQ-66). Không dính tới GTK.
 //!
-//! Hành vi theo `snapvn/src/overlay.rs` của bản Windows.
+//! Hành vi theo `windows/src/overlay.rs` của bản Windows.
 
 use snapvn_core::annot::{self, Mark, Pixels, Shape, SHAPES};
 use snapvn_core::geom::{self, Rect, Sel};

@@ -18,7 +18,7 @@ fault = []
 [dependencies]
 gtk4 = { version = "=0.11.5", features = ["v4_14"] }
 pipewire = "=0.10.1"
-snapvn-core = { path = "../snapvn-core" }
+snapvn-core = { path = "../core" }
 
 [profile.release]
 opt-level = 3

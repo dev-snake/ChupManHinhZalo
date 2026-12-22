@@ -16,7 +16,7 @@ Trên máy Windows này, trong WSL, tạo gói mang đi (đã tạo sẵn một 
 bash _bmad-output/epic-snapvn-linux/tickets/s1-may-that/dong-goi.sh
 ```
 
-Chép `snapvn-linux/target/snapvn-s1.tar.gz` sang máy Ubuntu, rồi mở Terminal ở thư mục chứa tệp đó:
+Chép `linux/target/snapvn-s1.tar.gz` sang máy Ubuntu, rồi mở Terminal ở thư mục chứa tệp đó:
 
 ```bash
 tar xzf snapvn-s1.tar.gz && cd snapvn-s1

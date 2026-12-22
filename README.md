@@ -52,16 +52,16 @@ hotkey = "Ctrl+Alt+Z"
 Cần Rust stable với toolchain MSVC.
 
 ```powershell
-cargo build --release --manifest-path snapvn/Cargo.toml
+cargo build --release --manifest-path windows/Cargo.toml
 ```
 
-Kết quả: `snapvn/target/release/snapvn.exe`.
+Kết quả: `windows/target/release/snapvn.exe`.
 
 Kiểm tra trước khi gửi thay đổi:
 
 ```powershell
-cargo clippy --manifest-path snapvn/Cargo.toml -- -D warnings
-cargo test --manifest-path snapvn/Cargo.toml
+cargo clippy --manifest-path windows/Cargo.toml -- -D warnings
+cargo test --manifest-path windows/Cargo.toml
 ```
 
 Hai feature dùng khi phát triển:
@@ -72,7 +72,7 @@ Hai feature dùng khi phát triển:
 | `fault` | Bấm `F` trong lớp phủ để cố ý gây panic, dùng thử xử lý lỗi |
 
 ```powershell
-cargo build --release --features timing --manifest-path snapvn/Cargo.toml
+cargo build --release --features timing --manifest-path windows/Cargo.toml
 ```
 
 ## Mục tiêu hiệu năng
@@ -88,7 +88,7 @@ Kết quả đối chiếu giao diện: [okr1-results.md](_bmad-output/epic-chup
 ## Cấu trúc mã nguồn
 
 ```text
-snapvn/src/
+windows/src/
   main.rs         vòng lặp thông điệp, phím tắt toàn cục, một bản chạy duy nhất
   overlay.rs      lớp phủ chọn vùng, kính lúp, xử lý phím và chuột
   capture.rs      chụp và đóng băng màn hình

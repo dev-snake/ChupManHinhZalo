@@ -11,7 +11,7 @@ timing = []
 fault = []
 
 [dependencies.snapvn-core]
-path = "../snapvn-core"
+path = "../core"
 
 [dependencies.windows]
 version = "=0.101.0"

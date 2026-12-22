@@ -31,7 +31,7 @@ Máy ảo: Ubuntu 26.04.1 live, GNOME Shell 50.1, 1920x1200, 150% (sau mỗi l�
 
 ## Chủ dự án kiểm trên máy thật
 
-Chưa chạy. Cần máy Ubuntu 26.04 GNOME (Wayland). Cài theo phần 1 của [hướng dẫn story 1](s1-may-that/huong-dan.md) (gói `snapvn-linux/target/snapvn-s1.tar.gz` đã đóng lại với bản mới nhất).
+Chưa chạy. Cần máy Ubuntu 26.04 GNOME (Wayland). Cài theo phần 1 của [hướng dẫn story 1](s1-may-that/huong-dan.md) (gói `linux/target/snapvn-s1.tar.gz` đã đóng lại với bản mới nhất).
 
 - [ ] Mở SnapVN, bấm biểu tượng Khay, `Cài đặt…`, bật `Khởi động cùng máy`. Đăng xuất, đăng nhập: không thông báo, không cửa sổ, không hộp hỏi; Ctrl+Alt+Z chụp được.
 - [ ] `Đổi phím…`, bấm `Global Shortcuts`, bút chì, đặt phím khác: chụp được ngay bằng phím mới.
