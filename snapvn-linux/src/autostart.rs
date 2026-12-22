@@ -5,6 +5,7 @@
 use crate::APP_ID;
 use gtk4::glib;
 use snapvn_core::theme;
+use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -83,15 +84,24 @@ fn write(path: &Path, enabled: bool) -> std::io::Result<()> {
 }
 
 /// Phiên GNOME vừa chạy ứng dụng lúc đăng nhập (REQ-118). Công tắc của GNOME chép tệp `.desktop`
-/// không có cờ `--autostart`, nên còn nhận ra qua đơn vị systemd mà GNOME đặt tiến trình vào.
+/// không có cờ `--autostart`, nên còn nhận ra qua biến mà GIO đặt khi chạy một tệp `.desktop`.
+/// GNOME 50 đặt cả ứng dụng tự khởi động vào `.scope` như khi mở từ dock, nên cgroup không giúp được.
 pub fn at_login() -> bool {
-    let cgroup = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
-    from_login(std::env::args_os(), &cgroup)
+    std::env::args_os().any(|a| a == theme::AUTOSTART_ARG)
+        || from_autostart(
+            std::env::var_os("GIO_LAUNCHED_DESKTOP_FILE").as_deref(),
+            std::env::var_os("GIO_LAUNCHED_DESKTOP_FILE_PID").as_deref(),
+            std::process::id(),
+        )
 }
 
-fn from_login(mut args: impl Iterator<Item = std::ffi::OsString>, cgroup: &str) -> bool {
-    args.any(|a| a == theme::AUTOSTART_ARG)
-        || cgroup.lines().any(|l| l.ends_with("@autostart.service"))
+fn from_autostart(file: Option<&OsStr>, pid: Option<&OsStr>, me: u32) -> bool {
+    // Tiến trình con thừa hưởng hai biến này, nên mã tiến trình phải đúng là của mình.
+    let mine = pid.and_then(OsStr::to_str).and_then(|p| p.parse().ok()) == Some(me);
+    mine && file.is_some_and(|f| {
+        let dir = Path::new(f).parent();
+        dir.is_some_and(|d| d.ends_with("autostart"))
+    })
 }
 
 #[cfg(test)]
@@ -127,15 +137,13 @@ mod tests {
     }
 
     #[test]
-    fn login_is_recognised_by_flag_or_unit() {
-        let args = |a: &str| vec!["snapvn".into(), a.into()].into_iter();
-        let unit =
-            "0::/user.slice/app.slice/app-gnome-io.github.dev_snake.SnapVN@autostart.service";
-        assert!(from_login(args("--autostart"), ""));
-        assert!(from_login(args(""), unit));
-        assert!(!from_login(
-            args(""),
-            "0::/user.slice/app.slice/snapvn.scope"
-        ));
+    fn login_is_recognised_by_the_launched_file() {
+        let auto = OsStr::new("/home/a/.config/autostart/a.desktop");
+        let menu = OsStr::new("/usr/share/applications/a.desktop");
+        let me = OsStr::new("42");
+        assert!(from_autostart(Some(auto), Some(me), 42));
+        assert!(!from_autostart(Some(auto), Some(me), 43));
+        assert!(!from_autostart(Some(menu), Some(me), 42));
+        assert!(!from_autostart(None, None, 42));
     }
 }
