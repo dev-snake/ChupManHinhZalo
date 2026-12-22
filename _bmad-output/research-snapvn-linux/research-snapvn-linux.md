@@ -9,7 +9,7 @@ status: draft
 
 ## Kết luận
 
-Làm được trên GNOME 50, đã chạy đủ luồng phím tắt, chụp, chọn vùng, copy, dán trong máy ảo (2026-12-22). Điểm chưa đạt là độ trễ: portal Screenshot nén PNG nên vượt 500 ms ở 1920x1200. Phải chọn đường chụp trước khi mở epic.
+Làm được trên GNOME 50. Bản thử chạy đủ luồng phím tắt, chụp, chọn vùng, copy, dán trong máy ảo (2026-12-22). Ghép hai đường chụp đưa độ trễ ở 1920x1200 xuống trung vị 234 đến 285 ms, đạt mục tiêu ≤ 300 ms của OKR-3 xét theo trung vị. Còn một lỗi phải xử lý: chụp lại trong vòng khoảng 5 giây thì biểu tượng chia sẻ của GNOME lọt vào ảnh.
 
 **Đã chốt (2026-12-22):** chủ dự án muốn phát hành bản Linux, môi trường đầu tiên là Ubuntu GNOME.
 
@@ -38,11 +38,11 @@ Mã thử (Python/GTK4, bỏ đi sau khi quyết định) nằm trong [`spike/`]
 | Phím tắt gọi được khi ứng dụng khác đang được chọn | Đạt |
 | Phím tắt còn sau khi đăng nhập lại | Chưa thử (bản live không giữ dữ liệu) |
 | Chỉ hỏi quyền ở lần đầu | Đạt, với điều kiện xin từ cửa sổ thiết lập |
-| Nhấn phím đến lớp phủ hiện ≤ 500 ms, 20 lần | **Đạt ở 1280x800, trượt ở 1920x1200** |
+| Nhấn phím đến lớp phủ hiện ≤ 500 ms, 20 lần | Chỉ dùng portal Screenshot: đạt ở 1280x800, trượt ở 1920x1200. **Ghép hai đường: đạt khi chụp liên tiếp (lớn nhất 293 ms); chụp nguội có 1 trong 7 lần là 707 ms** |
 | Lớp phủ che thanh trên và dock | Đạt |
 | Ảnh dán đúng điểm ảnh ở 100% và 150% | Đạt: khớp bên trong vùng chọn; số điểm lệch cỡ đường viền 1 px (toạ độ lẻ, bản thử chưa làm tròn) |
 
-### Độ trễ (ms, trung vị 20 lần)
+### Độ trễ khi chỉ dùng portal Screenshot (ms, trung vị 20 lần)
 
 | Đoạn | 1280x800, 100% | 1920x1200, 100% |
 | --- | --- | --- |
@@ -63,7 +63,22 @@ Riêng nén PNG một ảnh 1920x1200 mất 381 ms trong cùng máy ảo. Phần
 | Người dùng thấy | Hỏi quyền một lần | Hộp "Share Screen" lần đầu; mỗi lần chụp thanh trên nháy biểu tượng chia sẻ màu cam |
 | Chất lượng ảnh | Sạch | **Biểu tượng màu cam lọt vào ảnh**, kể cả khi trước đó màn hình đã sạch |
 
-Hướng đề xuất, **chưa thử**: gọi cả hai cùng lúc. Lớp phủ hiện ngay bằng khung ScreenCast, rồi thay bằng ảnh sạch từ Screenshot khi nén xong, thường là trong lúc người dùng còn kéo chọn vùng. Rủi ro là hai ảnh lệch thời điểm và biểu tượng cam vẫn nháy.
+### Ghép hai đường (đã thử, đề xuất chọn)
+
+Gọi Screenshot trước, ScreenCast ngay sau. Lớp phủ mở bằng khung ScreenCast, rồi thay bằng ảnh Screenshot khi nén xong. Nhấn Enter trước lúc đó thì ứng dụng đợi ảnh sạch rồi mới copy (đã thử với ảnh sạch trễ thêm 2 giây).
+
+| 1920x1200, 150% (ms) | Liên tiếp, 20 lần | Nguội, 7 lần, cách nhau hơn 7 giây |
+| --- | --- | --- |
+| Có ảnh đầu | 116 | 144 |
+| Hiện cửa sổ | 114 | 133 |
+| **Nhấn phím đến lớp phủ hiện (nhỏ nhất đến lớn nhất)** | **234 (202 đến 293)** | **285 (254 đến 707)** |
+| Nhấn phím đến khi có ảnh sạch | 495 | 548 |
+
+- Chụp nguội: hai ảnh chỉ khác nhau trong ô biểu tượng chia sẻ (84x40 px trên thanh trên), ảnh sạch không có màu cam.
+- **Lỗi còn lại:** GNOME giữ biểu tượng chia sẻ đến khoảng 4,6 giây sau khi nhấn phím. Chụp lại trong khoảng đó thì ảnh sạch cũng dính biểu tượng, nếu vùng chọn chạm chỗ đó trên thanh trên.
+- Hướng xử lý, chưa thử: vá ô đó bằng điểm ảnh của lần chụp sạch trước, hoặc trong 5 giây đó báo cho người dùng biết.
+- Người dùng luôn thấy biểu tượng cam nháy trên thanh trên sau mỗi lần chụp.
+- Lần đầu phải qua ba hộp thoại của GNOME: phím tắt, quyền chụp, chia sẻ màn hình.
 
 ### Chưa thử
 
