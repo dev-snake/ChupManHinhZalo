@@ -171,7 +171,7 @@ Trong máy ảo, ảnh dính biểu tượng giống `dirty` 100%, còn ảnh s�
 | Tình huống | Xử lý | REQ |
 | --- | --- | --- |
 | Chưa thiết lập hoặc thiếu `restore_token` | Mở Cửa sổ Thiết lập, nêu quyền thiếu; không gọi ScreenCast | REQ-102 |
-| PermissionStore ghi `no` | Cửa sổ Thiết lập chỉ đường: Settings → Apps → SnapVN | REQ-103 |
+| PermissionStore ghi `no` | Cửa sổ Thiết lập nêu cách bật lại; bấm `Cấp quyền` thì xoá bản ghi từ chối của SnapVN rồi xin lại, GNOME hỏi lại | REQ-103 |
 | `Start` không trả lời sau 1,5 giây (GNOME đang hỏi lại) | Đóng yêu cầu, coi là thiếu quyền chia sẻ, chụp tiếp bằng Screenshot | REQ-102 |
 | ScreenCast báo lỗi khác | Mở Lớp phủ bằng ảnh Screenshot | REQ-24 |
 | Screenshot lỗi, hoặc không trả lời sau 5 giây | Đóng Lớp phủ nếu đang mở, thông báo lỗi chụp | REQ-86 |

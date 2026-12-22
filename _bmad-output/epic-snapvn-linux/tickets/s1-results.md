@@ -6,7 +6,7 @@ status: phần máy ảo và Windows đã chạy; phần máy thật CHƯA chạ
 
 # Kết quả kiểm story 1
 
-**Chưa nghiệm thu được.** Mọi ca "Windows" và "VM" đã chạy và đạt, trừ AD-15 có lúc trễ hơn mốc 3 giây do Ubuntu. REQ-103 đạt theo quyết định mới của chủ dự án, không theo câu chữ cũ trong story. Các ca "Thật" (OKR-2, OKR-3, T-1, T-3 và phần máy thật của REQ-101, REQ-69, REQ-109) **chưa chạy**; làm theo [hướng dẫn](s1-may-that/huong-dan.md).
+**Chưa nghiệm thu được.** Mọi ca "Windows" và "VM" đã chạy và đạt, trừ AD-15 có lúc trễ hơn mốc 3 giây do Ubuntu. REQ-103 đạt theo quyết định mới của chủ dự án. Các ca "Thật" (OKR-2, OKR-3, T-1, T-3 và phần máy thật của REQ-101, REQ-69, REQ-109) **chưa chạy**; làm theo [hướng dẫn](s1-may-that/huong-dan.md).
 
 Máy ảo: Ubuntu 26.04.1 live, GNOME Shell 50.1, 1920x1200, 150% nếu không ghi khác, dựng hình bằng CPU. Ảnh màn hình lấy từ QEMU, bên ngoài SnapVN, rồi so từng điểm ảnh.
 
@@ -73,7 +73,7 @@ Câu duyệt lúc đầu chỉ tới Settings → Apps → SnapVN. Trên GNOME 5
 
 Ngày 2026-12-22 chủ dự án chọn cho GNOME hỏi lại. Bấm `Cấp quyền` thì SnapVN xoá bản ghi từ chối của riêng nó trong PermissionStore rồi xin lại; quyền vẫn do người dùng cho trong hộp của GNOME. Câu mới: `Quyền chụp màn hình đang tắt. Bấm Cấp quyền ở dòng Chụp màn hình rồi chọn Allow.`
 
-REQ-103 trong epic và story, cùng bảng lỗi trong bản thiết kế, vẫn ghi theo câu cũ và cần được cập nhật.
+REQ-103 trong epic, story và bảng lỗi của bản thiết kế đã được sửa theo quyết định này.
 
 ## Câu hỏi của thiết kế
 

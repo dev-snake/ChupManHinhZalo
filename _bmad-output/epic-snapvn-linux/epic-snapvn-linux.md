@@ -116,7 +116,7 @@ Người dùng Ubuntu cài SnapVN bằng một gói `.deb`, nhấn Phím chụp 
 
 - **REQ-101 — Thiết lập lần đầu:** WHEN Người chụp mở Ứng dụng lần đầu, Ứng dụng shall mở Cửa sổ Thiết lập để xin ba quyền: phím tắt, chụp màn hình, chia sẻ màn hình.
 - **REQ-102 — Thiếu quyền:** IF một quyền còn thiếu khi Người chụp bắt đầu chụp, THEN Ứng dụng shall mở Cửa sổ Thiết lập và nêu quyền đó.
-- **REQ-103 — Quyền đã bị từ chối:** IF Người chụp đã từ chối quyền chụp, THEN Ứng dụng shall nêu chỗ bật lại quyền trong Settings của GNOME.
+- **REQ-103 — Quyền đã bị từ chối:** IF Người chụp đã từ chối quyền chụp, THEN Ứng dụng shall nêu cách bật lại quyền trong Cửa sổ Thiết lập, và khi Người chụp bấm `Cấp quyền`, shall để GNOME hỏi lại.
 - **REQ-104 — Phím mặc định:** WHEN Ứng dụng xin phím tắt lần đầu, Ứng dụng shall đề nghị GNOME gán Phím chụp là `Ctrl+Alt+Z`. (thay REQ-17)
 - **REQ-105 — Không có phím:** IF GNOME không gán Phím chụp, THEN Ứng dụng shall hiện thông báo chỉ cách dùng `Chụp ngay` trên Khay. (thay REQ-19)
 - **REQ-106 — Hiện Lớp phủ:** WHEN Ảnh đóng băng sẵn sàng, Ứng dụng shall hiện Lớp phủ kín màn hình, che cả thanh trên và dock. (thay REQ-25)

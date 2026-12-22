@@ -54,7 +54,7 @@ Người chụp cấp quyền một lần, nhấn Phím chụp, kéo chọn, nh�
 - **REQ-86 — Lỗi chụp màn hình:** IF Ứng dụng không chụp được màn hình, THEN Ứng dụng shall hiện thông báo lỗi thay vì mở Lớp phủ.
 - **REQ-101 — Thiết lập lần đầu:** WHEN Người chụp mở Ứng dụng lần đầu, Ứng dụng shall mở Cửa sổ Thiết lập để xin ba quyền: phím tắt, chụp màn hình, chia sẻ màn hình.
 - **REQ-102 — Thiếu quyền:** IF một quyền còn thiếu khi Người chụp bắt đầu chụp, THEN Ứng dụng shall mở Cửa sổ Thiết lập và nêu quyền đó.
-- **REQ-103 — Quyền đã bị từ chối:** IF Người chụp đã từ chối quyền chụp, THEN Ứng dụng shall nêu chỗ bật lại quyền trong Settings của GNOME.
+- **REQ-103 — Quyền đã bị từ chối:** IF Người chụp đã từ chối quyền chụp, THEN Ứng dụng shall nêu cách bật lại quyền trong Cửa sổ Thiết lập, và khi Người chụp bấm `Cấp quyền`, shall để GNOME hỏi lại.
 - **REQ-104 — Phím mặc định:** WHEN Ứng dụng xin phím tắt lần đầu, Ứng dụng shall đề nghị GNOME gán Phím chụp là `Ctrl+Alt+Z`.
 - **REQ-105 — Không có phím:** IF GNOME không gán Phím chụp, THEN Ứng dụng shall hiện thông báo chỉ cách dùng `Chụp ngay` trên Khay.
 - **REQ-106 — Hiện Lớp phủ:** WHEN Ảnh đóng băng sẵn sàng, Ứng dụng shall hiện Lớp phủ kín màn hình, che cả thanh trên và dock.
@@ -85,7 +85,7 @@ Cột "Nơi kiểm": **VM** là máy ảo, **Thật** là máy thật. Số đo 
 | REQ-01, 05 | Chạy lại sau khi đã thiết lập | Không có cửa sổ nào; có biểu tượng trên Khay | VM | Thủ công |
 | REQ-02 | Chạy lần hai khi đang chạy | Chỉ một tiến trình `snapvn` | VM | `pgrep -c -x snapvn` |
 | REQ-102 | Xoá `restore_token` rồi nhấn Phím chụp | Cửa sổ Thiết lập mở và nêu quyền chia sẻ màn hình | VM | Negative test |
-| REQ-103 | Tắt quyền chụp trong Settings rồi nhấn Phím chụp | Cửa sổ Thiết lập chỉ đường Settings → Apps → SnapVN | VM | Negative test |
+| REQ-103 | Bấm Deny ở hộp quyền chụp, rồi nhấn Phím chụp; bấm `Cấp quyền` | Cửa sổ Thiết lập nêu cách bật lại; GNOME hỏi lại quyền chụp | VM | Negative test |
 | REQ-105, 20 | Bấm Cancel ở hộp phím tắt của GNOME | Thông báo chỉ cách dùng `Chụp ngay`; `Chụp ngay` vẫn chụp được | VM | Negative test |
 | REQ-24, 26, 106 | Nhấn Phím chụp ở 150% | Lớp phủ phủ cả thanh trên và dock; điểm ảnh khớp ra = 0,5 x vào + 26, sai số 1 | VM | `vm.py shot`, so điểm ảnh (A1, A2) |
 | REQ-28 đến 31 | Mở Lớp phủ, chờ | Hộp gợi ý 619x225 tại y = 32; Mẹo đổi giữa các lần; ẩn sau 5,0 giây, sai số 0,1 | VM | `vm.py shot` theo mốc giờ (A3 đến A7) |
@@ -132,7 +132,7 @@ Verify: Trên máy thật Ubuntu 26.04: chụp và dán ba lần liên tiếp đ
 - Decision: 2026-12-22 — Cửa sổ Thiết lập không cần thiết kế UX riêng (chủ dự án). Nội dung: tiêu đề `Thiết lập SnapVN`; ba dòng `Phím chụp`, `Chụp màn hình`, `Chia sẻ màn hình`, mỗi dòng một nút `Cấp quyền` đổi thành `Đã cấp`; nút cuối `Xong`.
 - Decision: 2026-12-22 — Câu giải thích dưới dòng chia sẻ: `GNOME hiện biểu tượng cam trên thanh trên vài giây sau mỗi lần chụp. Biểu tượng này không có trong ảnh.`
 - Decision: 2026-12-22 — Thông báo khi thiếu phím (REQ-105): `Chưa có phím chụp. Bấm biểu tượng SnapVN trên thanh trên rồi chọn Chụp ngay.`
-- Decision: 2026-12-22 — Chỉ dẫn khi quyền bị từ chối (REQ-103): `Quyền chụp màn hình đang tắt. Bật lại trong Settings → Apps → SnapVN.`
+- Decision: 2026-12-22 — Chỉ dẫn khi quyền bị từ chối (REQ-103): `Quyền chụp màn hình đang tắt. Bấm Cấp quyền ở dòng Chụp màn hình rồi chọn Allow.` Bấm `Cấp quyền` thì Ứng dụng xoá bản ghi từ chối của riêng nó để GNOME hỏi lại. Thay câu cũ chỉ tới Settings → Apps → SnapVN, vì GNOME 50 không có công tắc đó cho ứng dụng ngoài sandbox.
 - Decision: 2026-12-22 — 20 lần đo OKR-3 đều là chụp nguội, vì đó là trường hợp chậm hơn và cũng trả lời T-1.
 - Decision: 2026-12-22 — Story được code và kiểm trong máy ảo trước. Phần máy thật chạy cuối, và story chỉ được nghiệm thu khi phần đó đạt.
 - Open question: Vì sao có lần mở Lớp phủ mất 707 ms (T-2)? Trả lời trong lúc làm, bằng nhật ký `timing`.
