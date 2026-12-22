@@ -184,6 +184,7 @@ Người dùng Ubuntu cài SnapVN bằng một gói `.deb`, nhấn Phím chụp 
 - Decision: 2026-12-22 — Biểu tượng chia sẻ không được lọt vào ảnh, kể cả khi chụp liên tiếp (chủ dự án).
 - Decision: 2026-12-22 — REQ-13 đến REQ-16 của Windows bỏ vì GNOME tự kiểm và gán tổ hợp phím; REQ-27 đã bỏ từ bản Windows.
 - Decision: 2026-12-22 — REQ-04, 11, 12, 17, 18, 19, 21, 22, 23, 25, 45, 63, 75, 85, 87, 88, 89 của Windows được thay bằng mã từ REQ-104; mỗi dòng mới ghi mã nó thay.
+- Decision: 2026-12-22 — Duyệt cách chia bốn story và thứ tự S1, rồi S2 và S3, cuối cùng S4 (chủ dự án).
 - Assumption: Chỉ nhận Ubuntu 26.04 trở lên, vì portal phím tắt cần GNOME 48.
 - Assumption: Tệp ảnh do GNOME tự ghi rồi bị SnapVN xoá ngay (REQ-110) không vi phạm INV-6.
 - Assumption: OKR-3 đạt khi trung vị 20 lần ≤ 300 ms và không lần nào quá 500 ms.
