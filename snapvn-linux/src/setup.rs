@@ -123,7 +123,7 @@ impl Setup {
         self.note.set_visible(!s.is_empty());
     }
 
-    /// Nêu quyền đang thiếu (REQ-102) hoặc chỗ bật lại quyền đã tắt (REQ-103).
+    /// Nêu quyền đang thiếu (REQ-102) hoặc cách bật lại quyền đã từ chối (REQ-103).
     pub fn explain(&self, perm: Perm, denied: bool) {
         if denied {
             self.say(text::DENIED);
@@ -191,6 +191,9 @@ impl Setup {
     }
 
     async fn ask_screenshot(&self, app: &Rc<App>) {
+        if app.portal.screenshot_permission().await.as_deref() == Some("no") {
+            app.portal.forget_screenshot_denial().await;
+        }
         match capture::request_screenshot(&app.portal).await {
             Ok(res) => {
                 let _ = capture::take_file(&res);

@@ -280,6 +280,29 @@ impl Portal {
             .next()
     }
 
+    /// Xoá bản ghi quyền chụp của riêng SnapVN, để lần xin sau GNOME hỏi lại người dùng.
+    ///
+    /// Người dùng đã bấm Deny thì GNOME từ chối luôn, mà Settings của GNOME 50 không có công tắc nào
+    /// để bật lại cho ứng dụng ngoài sandbox. Chỉ gọi khi người dùng vừa bấm `Cấp quyền`.
+    pub async fn forget_screenshot_denial(&self) {
+        let r = self
+            .bus
+            .call_future(
+                Some(STORE),
+                "/org/freedesktop/impl/portal/PermissionStore",
+                STORE,
+                "DeletePermission",
+                Some(&("screenshot", "screenshot", APP_ID).to_variant()),
+                None,
+                gio::DBusCallFlags::NONE,
+                1000,
+            )
+            .await;
+        if let Err(e) = r {
+            eprintln!("snapvn: không xoá được lần từ chối cũ: {}", e.message());
+        }
+    }
+
     /// Báo khi cổng portal (`main`) hoặc phần GNOME của nó đổi chủ; `up` là có chủ mới hay vừa mất.
     pub fn watch(&self, f: impl Fn(bool, bool) + 'static) -> Vec<gio::SignalSubscription> {
         let f = Rc::new(f);

@@ -6,7 +6,7 @@ status: phần máy ảo và Windows đã chạy; phần máy thật CHƯA chạ
 
 # Kết quả kiểm story 1
 
-**Chưa nghiệm thu được.** Mọi ca "Windows" và "VM" đã chạy và đạt, trừ hai điểm: REQ-103 đạt theo chữ nhưng câu chỉ dẫn dẫn tới chỗ không tồn tại, và AD-15 có lúc trễ hơn mốc 3 giây do Ubuntu. Các ca "Thật" (OKR-2, OKR-3, T-1, T-3 và phần máy thật của REQ-101, REQ-69, REQ-109) **chưa chạy**; làm theo [hướng dẫn](s1-may-that/huong-dan.md).
+**Chưa nghiệm thu được.** Mọi ca "Windows" và "VM" đã chạy và đạt, trừ AD-15 có lúc trễ hơn mốc 3 giây do Ubuntu. REQ-103 đạt theo quyết định mới của chủ dự án, không theo câu chữ cũ trong story. Các ca "Thật" (OKR-2, OKR-3, T-1, T-3 và phần máy thật của REQ-101, REQ-69, REQ-109) **chưa chạy**; làm theo [hướng dẫn](s1-may-that/huong-dan.md).
 
 Máy ảo: Ubuntu 26.04.1 live, GNOME Shell 50.1, 1920x1200, 150% nếu không ghi khác, dựng hình bằng CPU. Ảnh màn hình lấy từ QEMU, bên ngoài SnapVN, rồi so từng điểm ảnh.
 
@@ -24,7 +24,7 @@ Máy ảo: Ubuntu 26.04.1 live, GNOME Shell 50.1, 1920x1200, 150% nếu không g
 | REQ-01, 05 | Đạt. Chạy lại không có cửa sổ, có biểu tượng Khay | |
 | REQ-02 | Đạt sau khi sửa. Lần đầu có 2 tiến trình vì bản mở sau không thoát | `pgrep -c -x snapvn` = 1 |
 | REQ-102 | Đạt. Xoá `restore_token`: Thiết lập mở, nêu "Chia sẻ màn hình" | [ảnh](s1-evidence/09-thieu-quyen.jpg) |
-| REQ-103 | **Đạt theo chữ, câu chỉ dẫn sai.** Xem bên dưới | [thông báo](s1-evidence/07-quyen-bi-tat.jpg), [Settings](s1-evidence/08-settings-khong-co-muc-chup.jpg) |
+| REQ-103 | Đạt theo quyết định 2026-12-22 (xem bên dưới). Bị từ chối: Thiết lập nêu cách bật lại; bấm `Cấp quyền` thì GNOME hỏi lại; Deny lần nữa rồi xin lại vẫn được; Allow xong chụp được, ảnh khớp từng điểm ảnh. Bản ghi quyền của ứng dụng khác còn nguyên | [ảnh](s1-evidence/14-tu-choi-roi-hoi-lai.jpg) |
 | REQ-105, 20 | Đạt. Cancel cho thông báo đúng câu; `Chụp ngay` vẫn mở Lớp phủ | [ảnh](s1-evidence/02-huy-phim.jpg) |
 | REQ-24, 26, 106 | Đạt. Phủ kín cả thanh trên và dock; 0 điểm lệch quá 1 so với ra = 0,5 x vào + 26 trên toàn màn hình (trừ Hộp gợi ý) | |
 | REQ-28 đến 31 | Đạt. Hộp x 651 đến 1269, y 32 đến 256, tức 619x225; 5 Mẹo khác nhau trong 8 lần mở; hiện 4,97 và 4,99 s | [ảnh](s1-evidence/10-keo-chon.png) |
@@ -67,11 +67,13 @@ Các ca ở bảng trên bị phần sửa sau rà soát chạm tới đã đư�
 - Bấm `Thoát` khi hộp phím tắt của GNOME đang mở: SnapVN thoát, nhưng hộp đó ở lại tới khi người dùng bấm Cancel, vì nó thuộc về Settings. Hộp chia sẻ màn hình thì đóng theo.
 - Lần chụp nguội đầu tiên là lúc có cửa sổ toàn màn hình che thanh trên thì SnapVN chưa học được biểu tượng cam, nên lần chụp lại trong 5,5 s sau đó phải đợi. Từ khi chụp một lần có thanh trên thì hết.
 
-## Việc cần chủ dự án quyết: REQ-103
+## Quyết định mới: REQ-103
 
-Câu đã duyệt là `Quyền chụp màn hình đang tắt. Bật lại trong Settings → Apps → SnapVN.` Trên GNOME 50, trang đó chỉ hiện công tắc chụp màn hình cho ứng dụng trong sandbox. SnapVN cài bằng `.deb` nên không có công tắc nào, và Privacy & Security cũng không có. Ai lỡ bấm Deny một lần sẽ bị kẹt: bấm `Cấp quyền` lại thì GNOME từ chối ngay, không hỏi.
+Câu duyệt lúc đầu chỉ tới Settings → Apps → SnapVN. Trên GNOME 50, trang đó chỉ hiện công tắc chụp màn hình cho ứng dụng trong sandbox, nên SnapVN không có công tắc nào ([ảnh](s1-evidence/08-settings-khong-co-muc-chup.jpg)) và ai lỡ bấm Deny sẽ bị kẹt.
 
-Đã thử một cách khác trong máy ảo: xoá bản ghi từ chối của riêng SnapVN trong PermissionStore, rồi bấm `Cấp quyền`. GNOME hỏi lại người dùng như lần đầu. Cách này chưa đưa vào mã.
+Ngày 2026-12-22 chủ dự án chọn cho GNOME hỏi lại. Bấm `Cấp quyền` thì SnapVN xoá bản ghi từ chối của riêng nó trong PermissionStore rồi xin lại; quyền vẫn do người dùng cho trong hộp của GNOME. Câu mới: `Quyền chụp màn hình đang tắt. Bấm Cấp quyền ở dòng Chụp màn hình rồi chọn Allow.`
+
+REQ-103 trong epic và story, cùng bảng lỗi trong bản thiết kế, vẫn ghi theo câu cũ và cần được cập nhật.
 
 ## Câu hỏi của thiết kế
 

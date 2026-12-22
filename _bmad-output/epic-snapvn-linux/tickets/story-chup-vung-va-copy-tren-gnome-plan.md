@@ -88,7 +88,7 @@ context:
 - Không gửi `types` và `cursor_mode` cho ScreenCast, vì trùng mặc định. Nhờ vậy ScreenCast vẫn chạy sau khi cổng GNOME khởi động lại; bản thử Python thì hỏng tới lần đăng nhập sau.
 - `ListShortcuts` trả rỗng trước khi gắn phím. `shortcut` đọc danh sách ứng dụng đã có phím trong GSettings `org.gnome.settings-daemon.global-shortcuts` để không mở hộp hỏi lúc khởi động.
 - Mỗi cạnh viền và Kính lúp là một nút vẽ riêng; hai ảnh lớn được dựng một lần.
-- REQ-103: Settings của GNOME 50 không có công tắc chụp màn hình cho ứng dụng ngoài sandbox. Chữ vẫn theo quyết định đã duyệt, chờ chủ dự án chọn lại.
+- REQ-103: Settings của GNOME 50 không có công tắc chụp màn hình cho ứng dụng ngoài sandbox. Ngày 2026-12-22 chủ dự án chọn: `Cấp quyền` xoá bản ghi từ chối của riêng SnapVN để GNOME hỏi lại, và đổi câu chỉ dẫn.
 - Chụp nóng mà chưa có `Baseline` hợp cỡ màn hình (lần chụp nguội trước không kịp có khung ScreenCast, hoặc chụp ngay sau một lần lỗi) thì đợi hết 5,5 giây rồi mới chụp. Không vá được mà chụp ngay thì biểu tượng cam lọt vào ảnh (REQ-109).
 - Yêu cầu portal không hỏi người dùng có hạn chờ (`CreateSession`, `SelectSources` 3 s, gắn lại phím 5 s); cổng portal chết giữa chừng thì mọi yêu cầu đang đợi báo lỗi ngay.
 - Gắn lại phím thử 5 lần trong khoảng 14 s. Hỏng hết thì thông báo, và gắn lại khi phần GNOME của cổng có chủ mới.
@@ -111,7 +111,7 @@ Vòng 1, lăng kính `quick`, 13 phát hiện. Các mục "patch" được sửa
 | 8 | `capture.rs`, không so cỡ ảnh với màn hình khi ảnh sạch đến trước | medium | Đúng: REQ-86 tính cả trường hợp khác cỡ; hai màn hình thì ảnh bị ép méo | patch: so với cỡ màn hình, lệch quá một px logic là lỗi |
 | 9 | `app.rs`, `Thoát` khi còn yêu cầu portal | medium | Đúng: hộp hỏi còn lại trên màn hình, phím nhấn lúc đang thoát mở lần chụp mới | patch: bỏ lệnh mới, đóng yêu cầu đang hỏi, đợi tối đa 6 s |
 | 10 | `app.rs`, mã kích hoạt mất khi mở Thiết lập | low | Đúng: cửa sổ có thể mở phía sau. Sửa chỉ là chuyển tiếp một tham số | patch |
-| 11 | `text.rs`, câu chỉ đường của REQ-103 | medium | Đúng: GNOME 50 không có công tắc đó, người bấm Deny bị kẹt | intent_gap: chữ do chủ dự án duyệt. Giữ nguyên mã, chờ quyết định |
+| 11 | `text.rs`, câu chỉ đường của REQ-103 | medium | Đúng: GNOME 50 không có công tắc đó, người bấm Deny bị kẹt | intent_gap: chủ dự án đã quyết, cho GNOME hỏi lại. Đã sửa `text.rs`, `setup.rs`, `portal.rs` và thử trong máy ảo |
 | 12 | `timing.rs`, hẹn giờ ghi cắt dòng của lần chụp sau | low | Đúng, chỉ ở bản đo. Sửa bằng một phép so | patch |
 | 13 | Các ca "Thật" chưa chạy | high | Đúng: story chưa nghiệm thu được | Không phải lỗi mã: hướng dẫn đã sẵn, chờ chủ dự án |
 

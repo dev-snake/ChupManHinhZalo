@@ -13,7 +13,8 @@ pub const SHARE_NO_TOKEN: &str =
 pub const SHARE_FAILED: &str = "Chưa có quyền chia sẻ màn hình. Bấm lại để thử lần nữa.";
 pub const NO_SHORTCUT: &str =
     "Chưa có phím chụp. Bấm biểu tượng SnapVN trên thanh trên rồi chọn Chụp ngay.";
-pub const DENIED: &str = "Quyền chụp màn hình đang tắt. Bật lại trong Settings → Apps → SnapVN.";
+pub const DENIED: &str =
+    "Quyền chụp màn hình đang tắt. Bấm Cấp quyền ở dòng Chụp màn hình rồi chọn Allow.";
 pub const SHORTCUT_DESC: &str = "Chụp màn hình bằng SnapVN";
 pub const MENU_QUIT: &str = "Thoát";
 

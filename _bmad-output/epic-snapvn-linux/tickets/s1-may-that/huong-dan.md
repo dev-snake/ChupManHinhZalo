@@ -35,7 +35,7 @@ Mở SnapVN từ danh sách ứng dụng.
 
 - [ ] Cửa sổ `Thiết lập SnapVN` hiện ba dòng: Phím chụp, Chụp màn hình, Chia sẻ màn hình.
 - [ ] Hộp phím tắt của GNOME điền sẵn `Ctrl+Alt+Z`. Bấm Add.
-- [ ] Bấm Allow ở hộp chụp màn hình. **Đừng bấm Deny:** GNOME không có chỗ bật lại (xem [kết quả](../s1-results.md), mục REQ-103).
+- [ ] Bấm Allow ở hộp chụp màn hình. Lỡ bấm Deny thì bấm `Cấp quyền` lần nữa, GNOME sẽ hỏi lại.
 - [ ] Ở hộp Share Screen, giữ dấu `Remember this selection`, chọn màn hình, bấm Share.
 - [ ] Khoảng 6 giây sau, nút `Xong` sáng lên. Bấm `Xong`.
 
