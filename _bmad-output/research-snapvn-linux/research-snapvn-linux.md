@@ -9,7 +9,7 @@ status: draft
 
 ## Kết luận
 
-Chưa thấy điểm chặn cứng nào, nhưng chưa thử gì trên máy chạy GNOME. Làm bản thử kỹ thuật trước, đạt tiêu chí mới mở epic Linux.
+Làm được trên GNOME 50, đã chạy đủ luồng phím tắt, chụp, chọn vùng, copy, dán trong máy ảo (2026-12-22). Điểm chưa đạt là độ trễ: portal Screenshot nén PNG nên vượt 500 ms ở 1920x1200. Phải chọn đường chụp trước khi mở epic.
 
 **Đã chốt (2026-12-22):** chủ dự án muốn phát hành bản Linux, môi trường đầu tiên là Ubuntu GNOME.
 
@@ -21,34 +21,58 @@ Chưa thấy điểm chặn cứng nào, nhưng chưa thử gì trên máy chạ
 
 ## Năm điểm kỹ thuật
 
-| Phần | Điều đã biết | Còn phải thử |
+| Phần | Tài liệu nói | Bản thử cho thấy |
 | --- | --- | --- |
-| Chụp màn hình | Portal Screenshot có chế độ không tương tác, trả về URI của ảnh [1]. Lần đầu portal hỏi quyền rồi nhớ câu trả lời; đã từ chối thì các lần sau thất bại cho đến khi đổi trong cài đặt quyền riêng tư [2] | Độ trễ thật; GNOME có nháy màn hình hay phát tiếng không |
-| Định danh ứng dụng | Ứng dụng không sandbox đăng ký app id khớp tên tệp `.desktop`, trước mọi lời gọi portal khác [3]. Không có app id thì quyền dùng chung với mọi ứng dụng không xác định được [2] | Đăng ký chạy được với tệp nhị phân cài tay |
-| Phím tắt toàn cục | GNOME 48 trở lên có portal GlobalShortcuts [4]. Ứng dụng chỉ đề nghị tổ hợp phím, người dùng thường xác nhận qua hộp thoại [5] | `Ctrl+Alt+Z` có được nhận không; phím còn sau khi đăng nhập lại không |
-| Lớp phủ | Mutter không hỗ trợ `wlr-layer-shell` theo bảng tương thích [6] (ký hiệu "x", trang không chú giải) | Cửa sổ toàn màn hình thường có che được thanh trên và dock, và hiện đủ nhanh không |
-| Khay | Ubuntu cài sẵn tiện ích AppIndicator theo nguồn năm 2024 [7] | Có bật sẵn trên 26.04 không |
-
-Chưa kiểm: clipboard trên Wayland, tỉ lệ phóng 150%, nhiều màn hình, đóng gói và phân phối.
+| Chụp màn hình | Portal Screenshot có chế độ không tương tác, trả về URI của ảnh [1]. Portal hỏi quyền một lần rồi nhớ; đã từ chối thì các lần sau thất bại [2] | Đúng. **Hộp hỏi quyền chỉ hiện khi ứng dụng đang có cửa sổ được chọn**; xin từ nền thì bị từ chối ngay, không hiện gì. Cần cửa sổ thiết lập lần đầu. Portal để lại `~/Pictures/Screenshot.png`, ứng dụng phải tự xoá (liên quan INV-6) |
+| Định danh ứng dụng | Đăng ký app id khớp tệp `.desktop` trước mọi lời gọi portal khác [3] | Bắt buộc, thiếu thì portal phím tắt từ chối. Phải đăng ký trước khi nạp GTK và giữ kết nối D-Bus đó |
+| Phím tắt toàn cục | Có từ GNOME 48 [4]; ứng dụng chỉ đề nghị tổ hợp [5] | `Ctrl+Alt+Z` được điền sẵn, người dùng bấm Add một lần. Chạy khi ứng dụng khác đang được chọn, còn nhớ sau khi khởi động lại ứng dụng |
+| Lớp phủ | Mutter không hỗ trợ `wlr-layer-shell` [6] | Không cần: cửa sổ toàn màn hình thường che cả thanh trên và dock |
+| Khay | Ubuntu cài sẵn AppIndicator [7] | Tiện ích đang bật trên bản live 26.04.1. Chưa thử biểu tượng của SnapVN |
 
 ## Bản thử kỹ thuật
 
-Một chương trình tối thiểu: nhấn phím, chụp, hiện ảnh đóng băng toàn màn hình, kéo chọn vùng, Enter để copy.
+Mã thử (Python/GTK4, bỏ đi sau khi quyết định) nằm trong [`spike/`](spike/). Máy ảo 6 nhân, dựng hình bằng CPU.
 
-| Tiêu chí (đề xuất) | Đạt khi |
+| Tiêu chí | Kết quả |
 | --- | --- |
-| Phím tắt | Gọi được khi ứng dụng khác đang được chọn, còn hiệu lực sau khi đăng nhập lại |
-| Hỏi quyền | Chỉ hỏi ở lần đầu |
-| Độ trễ nhấn phím đến lớp phủ hiện | ≤ 500 ms qua 20 lần (mức Passable của OKR-3) |
-| Lớp phủ | Che cả thanh trên và dock |
-| Điểm ảnh | Ảnh dán ra đúng kích thước vùng chọn ở 100% và 150% |
+| Phím tắt gọi được khi ứng dụng khác đang được chọn | Đạt |
+| Phím tắt còn sau khi đăng nhập lại | Chưa thử (bản live không giữ dữ liệu) |
+| Chỉ hỏi quyền ở lần đầu | Đạt, với điều kiện xin từ cửa sổ thiết lập |
+| Nhấn phím đến lớp phủ hiện ≤ 500 ms, 20 lần | **Đạt ở 1280x800, trượt ở 1920x1200** |
+| Lớp phủ che thanh trên và dock | Đạt |
+| Ảnh dán đúng điểm ảnh ở 100% và 150% | Đạt: khớp bên trong vùng chọn; số điểm lệch cỡ đường viền 1 px (toạ độ lẻ, bản thử chưa làm tròn) |
 
-Trượt tiêu chí nào thì cân nhắc tiện ích GNOME Shell hoặc dừng.
+### Độ trễ (ms, trung vị 20 lần)
+
+| Đoạn | 1280x800, 100% | 1920x1200, 100% |
+| --- | --- | --- |
+| Phím đến tín hiệu | 5 | 5 |
+| Portal Screenshot | 225 | 581 |
+| Nạp ảnh | 17 | 35 |
+| Hiện cửa sổ | 59 | 83 |
+| **Tổng (nhỏ nhất đến lớn nhất)** | **309 (284 đến 649)** | **704 (674 đến 1.346)** |
+
+Riêng nén PNG một ảnh 1920x1200 mất 381 ms trong cùng máy ảo. Phần này chạy trên CPU nên máy thật cũng chịu, và màn hình 2560x1600 có thể còn lâu hơn. Lần đo ở 150% chỉ có một mẫu (600 ms).
+
+### Hai đường chụp
+
+| | Portal Screenshot | Portal ScreenCast (PipeWire) |
+| --- | --- | --- |
+| Lấy ảnh ở 1920x1200 | 581 ms | 67 ms ở 150% (20 lần liên tiếp); một lần sau khi nghỉ 10 giây: 231 ms |
+| Tổng ước tính đến khi lớp phủ hiện | 704 ms (đo) | khoảng 160 đến 320 ms (cộng từng đoạn, chưa đo liền mạch) |
+| Người dùng thấy | Hỏi quyền một lần | Hộp "Share Screen" lần đầu; mỗi lần chụp thanh trên nháy biểu tượng chia sẻ màu cam |
+| Chất lượng ảnh | Sạch | **Biểu tượng màu cam lọt vào ảnh**, kể cả khi trước đó màn hình đã sạch |
+
+Hướng đề xuất, **chưa thử**: gọi cả hai cùng lúc. Lớp phủ hiện ngay bằng khung ScreenCast, rồi thay bằng ảnh sạch từ Screenshot khi nén xong, thường là trong lúc người dùng còn kéo chọn vùng. Rủi ro là hai ảnh lệch thời điểm và biểu tượng cam vẫn nháy.
+
+### Chưa thử
+
+Đăng nhập lại, bấm từ chối quyền, nhiều màn hình, biểu tượng khay, tiếng chụp, bộ gõ tiếng Việt, máy thật, đóng gói.
 
 ## Môi trường thử
 
 - Máy phát triển có Ubuntu 26.04 trên WSL2: chưa cài cargo, không có GNOME Shell. Dùng để build được, không dùng để đánh giá.
-- Máy ảo QEMU/KVM chạy trong WSL2 bằng [`vm/run-vm.sh`](vm/run-vm.sh), đã khởi động ISO 26.04.1 vào desktop GNOME ở 1280x800 (2026-12-22). Chưa cài hệ điều hành lên đĩa ảo. `vm/shot.py` chụp màn hình máy ảo.
+- Máy ảo QEMU/KVM chạy trong WSL2 bằng [`vm/run-vm.sh`](vm/run-vm.sh), đang dùng bản live 26.04.1, chưa cài lên đĩa ảo. `vm/vm.py` điều khiển và chụp màn hình máy ảo qua QMP; `vm/agent.sh` nhận lệnh bên trong.
 - Máy ảo đủ để thử hành vi. Độ trễ cần đo trên máy thật hoặc khởi động từ USB.
 
 ## Trước khi phát hành
