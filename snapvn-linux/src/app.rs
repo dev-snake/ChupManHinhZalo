@@ -47,6 +47,10 @@ pub struct App {
     restoring: Cell<bool>,
     restore_again: Cell<bool>,
     lost_id: Cell<bool>,
+    /// Cửa sổ Thiết lập đang xin một quyền, hoặc đang chờ biểu tượng chia sẻ biến mất.
+    pub asking: Cell<bool>,
+    pub grant: RefCell<Option<glib::JoinHandle<()>>>,
+    quitting: Cell<bool>,
 }
 
 pub fn run() -> glib::ExitCode {
@@ -103,6 +107,9 @@ impl App {
                 restoring: Cell::new(false),
                 restore_again: Cell::new(false),
                 lost_id: Cell::new(false),
+                asking: Cell::new(false),
+                grant: RefCell::default(),
+                quitting: Cell::new(false),
             }
         });
         let w = Rc::downgrade(&app);
@@ -122,20 +129,23 @@ impl App {
             }
         }));
         cast::preload();
-        // Chưa thiết lập thì chưa gọi portal nào (AD-17).
-        if app.state.borrow().setup_done {
-            app.bind_shortcut(true);
-        }
+        // Chưa xin phím lần nào thì không gọi portal (AD-17). Thoát giữa lúc thiết lập thì GNOME đã nhớ
+        // phím, nên vẫn gắn lại.
+        let ready = app.state.borrow().setup_done;
+        app.restore_shortcut(ready);
         app
     }
 
     pub fn send(self: &Rc<Self>, cmd: Cmd, token: Option<String>) {
+        if self.quitting.get() {
+            return;
+        }
         let me = self.clone();
         task::guard(
             || self.reset(),
             move || match cmd {
                 Cmd::Snap => me.snap(glib::monotonic_time(), token),
-                Cmd::OpenSetup(perm) => me.open_setup(perm, false),
+                Cmd::OpenSetup(perm) => me.open_setup(perm, false, token.as_deref()),
                 Cmd::Quit => me.quit(),
             },
         );
@@ -153,50 +163,62 @@ impl App {
 
     // ---- Phím chụp ----
 
-    /// Gắn phím mà không mở hộp hỏi. `tell` để báo khi GNOME chưa gán phím (REQ-105).
-    fn bind_shortcut(self: &Rc<Self>, tell: bool) {
-        let me = self.clone();
-        task::spawn(|| {}, async move {
-            match me.shortcut.rebind().await {
-                Ok(true) => return,
-                Ok(false) => {}
-                Err(e) => eprintln!("snapvn: không gắn được phím: {e}"),
-            }
-            if tell {
-                me.notify(text::NO_SHORTCUT);
-            }
-        });
-    }
-
     /// Cổng portal hoặc phần GNOME của nó vừa chết hay vừa có chủ mới (AD-15).
     ///
     /// Phiên phím tắt chết theo phần GNOME mà không báo gì, nên gắn lại ngay. Lời gọi portal cũng
-    /// đánh thức cổng vừa chết. Phần GNOME có chủ mới là do chính lời gọi đó, không phải làm gì.
+    /// đánh thức cổng vừa chết. Phần GNOME có chủ mới thường là do chính lời gọi đó; chỉ phải làm gì
+    /// khi các lần gắn lại trước đã thất bại hết.
     fn portal_changed(self: &Rc<Self>, main: bool, up: bool) {
-        if !self.state.borrow().setup_done || (!main && up) {
+        if !main && up {
+            let idle = !self.restoring.get() && !self.asking.get() && !self.shortcut.bound();
+            if idle && self.state.borrow().setup_done {
+                self.restore_shortcut(false);
+            }
             return;
         }
         self.shortcut.close();
         self.lost_id.set(self.lost_id.get() || main);
+        self.restore_shortcut(false);
+    }
+
+    /// Gắn phím mà không mở hộp hỏi, thử lại vài lần khi portal lỗi. `tell` để báo khi GNOME chưa gán
+    /// phím (REQ-105); portal lỗi mãi thì luôn báo.
+    fn restore_shortcut(self: &Rc<Self>, tell: bool) {
         if self.restoring.replace(true) {
             self.restore_again.set(true);
             return;
         }
         let (me, crash) = (self.clone(), self.clone());
         task::spawn(move || crash.restoring.set(false), async move {
+            let mut quiet = !tell;
             for wait in [0, 300, 1000, 3000, 10_000] {
                 glib::timeout_future(Duration::from_millis(wait)).await;
+                if me.quitting.get() {
+                    return;
+                }
                 me.restore_again.set(false);
                 if me.lost_id.replace(false) {
                     me.portal.register_again().await;
                 }
-                match me.shortcut.rebind().await {
-                    Ok(_) if !me.restore_again.get() => break,
-                    Ok(_) => {}
-                    Err(e) => eprintln!("snapvn: chưa gắn lại được phím: {e}"),
+                let ready = me.state.borrow().setup_done;
+                match me.shortcut.rebind(ready).await {
+                    Ok(bound) => {
+                        quiet = bound || !tell;
+                        if !me.restore_again.get() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("snapvn: chưa gắn lại được phím: {e}");
+                        quiet = !ready;
+                    }
                 }
             }
             me.restoring.set(false);
+            if !quiet {
+                me.notify(text::NO_SHORTCUT);
+            }
+            me.refresh_setup();
         });
     }
 
@@ -218,16 +240,23 @@ impl App {
         }
     }
 
-    fn open_setup(self: &Rc<Self>, perm: Option<Perm>, denied: bool) {
+    pub fn refresh_setup(self: &Rc<Self>) {
+        let open = self.setup.borrow().clone();
+        if let Some(s) = open {
+            s.refresh(self);
+        }
+    }
+
+    fn open_setup(self: &Rc<Self>, perm: Option<Perm>, denied: bool, token: Option<&str>) {
         let open = self.setup.borrow().clone();
         let setup = match open {
             Some(s) => {
                 s.refresh(self);
-                s.win.present();
+                s.show(token);
                 s
             }
             None => {
-                let s = Setup::open(self);
+                let s = Setup::open(self, token);
                 self.setup.replace(Some(s.clone()));
                 s
             }
@@ -243,9 +272,8 @@ impl App {
         if self.overlay.borrow().is_some() {
             return; // REQ-81
         }
-        let asking = self.setup.borrow().as_ref().is_some_and(|s| s.busy());
-        if !self.state.borrow().setup_done || asking {
-            return self.open_setup(None, false);
+        if !self.state.borrow().setup_done || self.asking.get() {
+            return self.open_setup(None, false, token.as_deref());
         }
         if self.busy.get() {
             if self.ended.get() {
@@ -272,10 +300,15 @@ impl App {
         );
     }
 
+    /// Lần chụp đang chạy đã kết thúc với người dùng, nên không cần chụp tiếp.
+    pub fn ended(&self) -> bool {
+        self.ended.get()
+    }
+
     /// Hai đường chụp đã xong; chạy lệnh chụp đang giữ nếu có.
     fn finish(self: &Rc<Self>) {
         self.busy.set(false);
-        glib::timeout_add_local_once(Duration::from_millis(300), timing::flush);
+        timing::flush_later();
         if let Some((at, token)) = self.pending.take() {
             self.snap(at, token);
         }
@@ -300,11 +333,11 @@ impl App {
             Err(CaptureError::Failed(e)) => Err(e),
             Err(CaptureError::Missing(p)) => {
                 self.ended.set(true);
-                return self.open_setup(Some(p), false);
+                return self.open_setup(Some(p), false, token.as_deref());
             }
             Err(CaptureError::Denied(p)) => {
                 self.ended.set(true);
-                return self.open_setup(Some(p), true);
+                return self.open_setup(Some(p), true, token.as_deref());
             }
         };
         if let Err(e) = res {
@@ -357,8 +390,13 @@ impl App {
     // ---- Thoát ----
 
     fn quit(self: &Rc<Self>) {
+        self.quitting.set(true);
         self.reset();
         self.pending.take();
+        // Bỏ quyền đang xin dở: hộp hỏi của GNOME đóng theo.
+        if let Some(t) = self.grant.take() {
+            t.abort();
+        }
         if let Some(s) = self.setup.take() {
             s.win.destroy();
         }
@@ -366,7 +404,7 @@ impl App {
         let me = self.clone();
         task::spawn(|| {}, async move {
             // Đợi lần chụp dở lưu mã khôi phục và xoá tệp tạm, rồi đóng phiên portal (AD-15).
-            for _ in 0..60 {
+            for _ in 0..120 {
                 if !me.busy.get() {
                     break;
                 }

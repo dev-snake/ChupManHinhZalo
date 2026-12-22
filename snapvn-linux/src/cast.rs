@@ -37,8 +37,8 @@ pub struct Raw {
     pub h: u32,
 }
 
-/// Mở phiên, lấy một khung hình, đóng phiên. `on_token` nhận mã khôi phục mới ngay sau `Start`,
-/// `None` khi GNOME không cấp mã.
+/// Mở phiên, lấy một khung hình, đóng phiên. `on_token` chỉ chạy khi `Start` thành công, tức là khi
+/// biểu tượng chia sẻ sẽ hiện; nó nhận mã khôi phục mới, `None` khi GNOME không cấp mã.
 ///
 /// `not_before` là mốc sớm nhất được gửi `Start`. Có mốc này nghĩa là đang chụp nên `Start` có hạn
 /// chờ; `None` là lúc thiết lập, người dùng được nghĩ bao lâu cũng được.
@@ -53,7 +53,9 @@ pub async fn grab(
     }
     let opts = VariantDict::new(None);
     opts.insert("session_handle_token", portal.token());
-    let res = portal.request(IFACE, "CreateSession", vec![], opts).await?;
+    let res = portal
+        .request_quick(IFACE, "CreateSession", vec![], opts)
+        .await?;
     let session = res
         .lookup::<String>("session_handle")
         .ok()
@@ -70,7 +72,7 @@ pub async fn grab(
         opts.insert("restore_token", t);
     }
     portal
-        .request(IFACE, "SelectSources", vec![object_path(&session)], opts)
+        .request_quick(IFACE, "SelectSources", vec![object_path(&session)], opts)
         .await?;
 
     timing::mark("sources_ms");
@@ -89,9 +91,11 @@ pub async fn grab(
         VariantDict::new(None),
     );
     let res = match not_before {
-        Some(_) => glib::future_with_timeout(START_LIMIT, start)
-            .await
-            .map_err(|_| CastError::Asking)??,
+        // Mã 1: người dùng kịp đóng hộp hỏi trước hạn chờ.
+        Some(_) => match glib::future_with_timeout(START_LIMIT, start).await {
+            Err(_) | Ok(Err(Fail::Code(1))) => return Err(CastError::Asking),
+            Ok(r) => r?,
+        },
         None => start.await?,
     };
     timing::mark("started_ms");

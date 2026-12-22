@@ -56,11 +56,18 @@ pub struct Capture {
     warm: Cell<bool>,
 }
 
-fn monitor_scale() -> f64 {
-    gdk::Display::default()
+/// Tỷ lệ và cỡ px vật lý của màn hình.
+fn monitor() -> Option<(f64, f64, f64)> {
+    let m = gdk::Display::default()
         .and_then(|d| d.monitors().item(0))
-        .and_downcast::<gdk::Monitor>()
-        .map_or(1.0, |m| m.scale())
+        .and_downcast::<gdk::Monitor>()?;
+    let (s, g) = (m.scale(), m.geometry());
+    Some((s, g.width() as f64 * s, g.height() as f64 * s))
+}
+
+/// Ảnh có đúng cỡ màn hình không. Cỡ logic đã làm tròn nên cho lệch tới một px logic.
+fn same_size((w, h): (u32, u32), (s, mw, mh): (f64, f64, f64)) -> bool {
+    (w as f64 - mw).abs() <= s + 1.0 && (h as f64 - mh).abs() <= s + 1.0
 }
 
 /// Gọi portal Screenshot không tương tác. Lệnh được gửi ngay.
@@ -115,12 +122,18 @@ struct Clean {
 /// Đọc PNG, học vùng biểu tượng khi chụp nguội, vá khi dính. Chạy ở luồng phụ.
 fn develop(
     png: Vec<u8>,
-    scale: f64,
+    mon: (f64, f64, f64),
     fast: Option<(u32, u32, Vec<u8>)>,
     cold: bool,
     baseline: Option<Baseline>,
 ) -> Result<Clean, String> {
-    let mut frozen = decode(png, scale)?;
+    let mut frozen = decode(png, mon.0)?;
+    if !same_size((frozen.w, frozen.h), mon) {
+        return Err(format!(
+            "ảnh {}x{} khác màn hình {:.0}x{:.0}",
+            frozen.w, frozen.h, mon.1, mon.2
+        ));
+    }
     if let Some((w, h, _)) = fast {
         if (w, h) != (frozen.w, frozen.h) {
             return Err(format!("khung {w}x{h} khác ảnh {}x{}", frozen.w, frozen.h));
@@ -179,8 +192,22 @@ impl Capture {
             Err(e) => return emit(Err(e)),
         };
         let me = &app.capture;
+        let Some(mon) = monitor() else {
+            return emit(Err(CaptureError::Failed("không thấy màn hình".into())));
+        };
+        let scale = mon.0;
+        // Chụp nóng mà chưa học được biểu tượng ở cỡ màn hình này thì không vá được: đợi nó tắt hẳn.
+        let known = me.baseline.borrow().as_ref().map(Baseline::screen);
+        if !me.is_cold() && !known.is_some_and(|(px, s)| s == scale && same_size(px, mon)) {
+            timing::put("waited", 1);
+            while !me.is_cold() {
+                if app.ended() {
+                    return;
+                }
+                glib::timeout_future(Duration::from_millis(50)).await;
+            }
+        }
         let cold = me.is_cold();
-        let scale = monitor_scale();
         timing::put("cold", cold as u8);
         let mut shot = request_screenshot(&app.portal);
         timing::mark("shot_sent_ms");
@@ -201,12 +228,16 @@ impl Capture {
                 move || app.reset()
             };
             task::spawn(on_panic, async move {
-                let st = app.clone();
+                let (st, shared) = (app.clone(), Rc::new(Cell::new(false)));
+                let seen = shared.clone();
                 let res = cast::grab(&app.portal, Some(token), Some(not_before), move |t| {
+                    seen.set(true);
                     st.set_token(t);
                 })
                 .await;
-                app.capture.cast_closed();
+                if shared.get() {
+                    app.capture.cast_closed();
+                }
                 match res {
                     // Ảnh sạch đã tới trước thì bỏ khung này: nó có thể đã chụp cả Lớp phủ.
                     Ok(_) if done.get() => {}
@@ -262,7 +293,7 @@ impl Capture {
         let clean = match png {
             Ok(png) => {
                 let (fast, old) = (band.borrow_mut().take(), me.baseline.borrow_mut().take());
-                gio::spawn_blocking(move || develop(png, scale, fast, cold, old))
+                gio::spawn_blocking(move || develop(png, mon, fast, cold, old))
                     .await
                     .unwrap_or_else(|_| Err("luồng đọc ảnh bị panic".into()))
             }

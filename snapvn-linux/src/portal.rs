@@ -19,6 +19,8 @@ const REGISTRY: &str = "org.freedesktop.host.portal.Registry";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const STORE: &str = "org.freedesktop.impl.portal.PermissionStore";
 
+const QUICK: std::time::Duration = std::time::Duration::from_secs(3);
+
 #[derive(Debug)]
 pub enum Fail {
     /// Portal trả lời với mã khác 0 (1 là người dùng huỷ hoặc bị từ chối).
@@ -51,7 +53,7 @@ pub struct Reply {
     bus: gio::DBusConnection,
     path: String,
     done: bool,
-    _sub: gio::SignalSubscription,
+    _subs: [gio::SignalSubscription; 2],
 }
 
 impl Future for Reply {
@@ -183,6 +185,22 @@ impl Portal {
                 });
             },
         );
+        // Cổng chết giữa chừng thì không bao giờ có trả lời.
+        let s = slot.clone();
+        let gone = self.bus.subscribe_to_signal(
+            Some("org.freedesktop.DBus"),
+            Some("org.freedesktop.DBus"),
+            Some("NameOwnerChanged"),
+            Some("/org/freedesktop/DBus"),
+            Some(NAME),
+            gio::DBusSignalFlags::NONE,
+            move |sig| {
+                let old = sig.parameters.try_child_value(1);
+                if old.is_some_and(|o| o.str().is_some_and(|o| !o.is_empty())) {
+                    s.set(Err(Fail::Call("cổng portal vừa dừng".into())));
+                }
+            },
+        );
         let s = slot.clone();
         self.bus.call(
             Some(NAME),
@@ -207,8 +225,21 @@ impl Portal {
             bus: self.bus.clone(),
             path,
             done: false,
-            _sub: sub,
+            _subs: [sub, gone],
         }
+    }
+
+    /// Như `request`, cho những yêu cầu không hỏi người dùng: quá hạn thì đóng yêu cầu và báo lỗi.
+    pub async fn request_quick(
+        &self,
+        iface: &str,
+        method: &str,
+        args: Vec<Variant>,
+        opts: VariantDict,
+    ) -> Result<VariantDict, Fail> {
+        glib::future_with_timeout(QUICK, self.request(iface, method, args, opts))
+            .await
+            .unwrap_or_else(|_| Err(Fail::Call(format!("{method} không trả lời"))))
     }
 
     pub fn close_session(&self, session: &str) {

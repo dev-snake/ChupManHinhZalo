@@ -8,11 +8,14 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 const IFACE: &str = "org.freedesktop.portal.GlobalShortcuts";
 const ID: &str = "capture";
 /// Phím đề nghị lúc xin lần đầu; người dùng đổi được trong hộp của GNOME.
 const PREFERRED: &str = "CTRL+ALT+z";
+/// Hạn chờ khi gắn lại phím đã có, lúc GNOME không hỏi gì.
+const BIND_LIMIT: Duration = Duration::from_secs(5);
 
 pub struct Shortcut {
     portal: Rc<Portal>,
@@ -62,21 +65,24 @@ impl Shortcut {
     }
 
     /// Gắn lại phím mà không hỏi người dùng. `Ok(false)` khi GNOME chưa gán phím.
-    pub async fn rebind(&self) -> Result<bool, Fail> {
-        if Self::known() == Some(false) {
-            return Ok(false);
+    ///
+    /// `asked` là người dùng đã đi hết phần thiết lập; chưa thì chỉ gắn khi chắc chắn GNOME đã nhớ phím.
+    pub async fn rebind(&self, asked: bool) -> Result<bool, Fail> {
+        match Self::known() {
+            Some(true) => self.bind(Some(BIND_LIMIT)).await,
+            None if asked => self.bind(None).await,
+            _ => Ok(false),
         }
-        self.bind().await
     }
 
-    /// Mở phiên và gắn phím. GNOME mở hộp hỏi khi chưa có phím.
-    pub async fn bind(&self) -> Result<bool, Fail> {
+    /// Mở phiên và gắn phím. GNOME mở hộp hỏi khi chưa có phím; lúc đó không đặt `limit`.
+    pub async fn bind(&self, limit: Option<Duration>) -> Result<bool, Fail> {
         self.close();
         let opts = VariantDict::new(None);
         opts.insert("session_handle_token", self.portal.token());
         let res = self
             .portal
-            .request(IFACE, "CreateSession", vec![], opts)
+            .request_quick(IFACE, "CreateSession", vec![], opts)
             .await?;
         let session = res
             .lookup::<String>("session_handle")
@@ -90,22 +96,28 @@ impl Shortcut {
         info.insert("preferred_trigger", PREFERRED);
         let item = Variant::tuple_from_iter([ID.to_variant(), info.end()]);
         let list = Variant::array_from_iter_with_type(item.type_(), [item.clone()]);
-        let res = self
-            .portal
-            .request(
-                IFACE,
-                "BindShortcuts",
-                vec![object_path(&session), list, "".to_variant()],
-                VariantDict::new(None),
-            )
-            .await;
-        let bound = match &res {
-            Ok(r) => r
-                .lookup_value("shortcuts", None)
-                .is_some_and(|l| l.iter().any(|s| has_trigger(&s))),
-            Err(_) => false,
+        let ask = self.portal.request(
+            IFACE,
+            "BindShortcuts",
+            vec![object_path(&session), list, "".to_variant()],
+            VariantDict::new(None),
+        );
+        let res = match limit {
+            Some(t) => glib::future_with_timeout(t, ask)
+                .await
+                .unwrap_or_else(|_| Err(Fail::Call("BindShortcuts không trả lời".into()))),
+            None => ask.await,
         };
-        if !bound {
+        // Phiên có thể đã bị thay trong lúc đợi, khi cổng portal vừa khởi động lại.
+        let mine = self.session.borrow().as_ref() == Some(&session);
+        let bound = mine
+            && match &res {
+                Ok(r) => r
+                    .lookup_value("shortcuts", None)
+                    .is_some_and(|l| l.iter().any(|s| has_trigger(&s))),
+                Err(_) => false,
+            };
+        if mine && !bound {
             self.close();
         }
         res.map(|_| bound)

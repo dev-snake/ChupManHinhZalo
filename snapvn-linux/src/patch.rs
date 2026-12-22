@@ -86,6 +86,11 @@ impl Baseline {
         (self.w, self.h, self.scale) == (f.w, f.h, f.scale)
     }
 
+    /// Cỡ ảnh và tỷ lệ của màn hình lúc học.
+    pub fn screen(&self) -> ((u32, u32), f64) {
+        ((self.w, self.h), self.scale)
+    }
+
     #[cfg_attr(not(feature = "timing"), allow(dead_code))]
     pub fn area(&self) -> Rect {
         self.r

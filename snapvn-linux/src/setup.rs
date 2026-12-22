@@ -25,7 +25,6 @@ pub struct Setup {
     note: gtk4::Label,
     /// Đã hỏi phím tắt ít nhất một lần, kể cả khi người dùng không cho.
     asked: Cell<bool>,
-    busy: Cell<bool>,
 }
 
 fn label(s: &str) -> gtk4::Label {
@@ -39,7 +38,7 @@ fn label(s: &str) -> gtk4::Label {
 }
 
 impl Setup {
-    pub fn open(app: &Rc<App>) -> Rc<Setup> {
+    pub fn open(app: &Rc<App>, token: Option<&str>) -> Rc<Setup> {
         let col = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Vertical)
             .spacing(14)
@@ -84,7 +83,6 @@ impl Setup {
             done,
             note,
             asked: Cell::new(app.state.borrow().setup_done),
-            busy: Cell::new(false),
         });
         for (b, (perm, _)) in me.buttons.iter().zip(PERMS) {
             let (app, me) = (app.clone(), Rc::downgrade(&me));
@@ -108,13 +106,16 @@ impl Setup {
             glib::Propagation::Proceed
         });
         me.refresh(app);
-        me.win.present();
+        me.show(token);
         me
     }
 
-    /// Đang xin một quyền, hoặc đang chờ biểu tượng chia sẻ biến mất.
-    pub fn busy(&self) -> bool {
-        self.busy.get()
+    /// Đưa cửa sổ lên trước, bằng mã kích hoạt của phím hoặc của Khay nếu có.
+    pub fn show(&self, token: Option<&str>) {
+        if let Some(t) = token {
+            self.win.set_startup_id(t);
+        }
+        self.win.present();
     }
 
     pub fn say(&self, s: &str) {
@@ -139,14 +140,14 @@ impl Setup {
             let share = app.state.borrow().restore_token.is_some();
             let has = [app.shortcut.bound(), shot, share];
             // Ứng dụng từng bị tắt giữa lúc chờ biểu tượng chia sẻ biến mất: đủ quyền là xong.
-            if shot && share && !me.busy.get() && !app.state.borrow().setup_done {
+            if shot && share && !app.asking.get() && !app.state.borrow().setup_done {
                 app.finish_setup();
             }
             // Mỗi bước mở khoá bước sau; không có phím vẫn đi tiếp được (REQ-105).
             let open = [true, has[0] || me.asked.get(), shot];
             for ((b, has), open) in me.buttons.iter().zip(has).zip(open) {
                 b.set_label(if has { text::GRANTED } else { text::GRANT });
-                b.set_sensitive(!has && open && !me.busy.get());
+                b.set_sensitive(!has && open && !app.asking.get());
             }
             me.done
                 .set_sensitive(shot && share && app.state.borrow().setup_done);
@@ -155,30 +156,33 @@ impl Setup {
 
     fn grant(self: &Rc<Self>, app: &Rc<App>, perm: Perm) {
         // GNOME chỉ hiện hộp hỏi quyền cho ứng dụng có cửa sổ đang được chọn (AD-17).
-        if self.busy.replace(true) {
+        if app.asking.replace(true) {
             return;
         }
         self.say("");
         self.buttons.iter().for_each(|b| b.set_sensitive(false));
         let (me, app) = (self.clone(), app.clone());
         let on_panic = {
-            let me = self.clone();
-            move || me.busy.set(false)
+            let app = app.clone();
+            move || app.asking.set(false)
         };
-        task::spawn(on_panic, async move {
+        let slot = app.clone();
+        let task = task::spawn(on_panic, async move {
             match perm {
                 Perm::Shortcut => me.ask_shortcut(&app).await,
                 Perm::Screenshot => me.ask_screenshot(&app).await,
                 Perm::Share => me.ask_share(&app).await,
             }
-            me.busy.set(false);
-            me.refresh(&app);
+            app.asking.set(false);
+            // Người dùng có thể đã đóng cửa sổ này và mở lại cửa sổ khác.
+            app.refresh_setup();
         });
+        slot.grant.replace(Some(task));
     }
 
     async fn ask_shortcut(&self, app: &Rc<App>) {
         self.asked.set(true);
-        if matches!(app.shortcut.bind().await, Ok(true)) {
+        if matches!(app.shortcut.bind(None).await, Ok(true)) {
             app.gtk.withdraw_notification(crate::app::NOTICE);
         } else {
             self.say(text::NO_SHORTCUT);

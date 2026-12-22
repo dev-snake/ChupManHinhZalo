@@ -37,10 +37,22 @@ mod on {
         mark_at(key, glib::monotonic_time());
     }
 
-    pub fn flush() {
+    fn flush() {
         if let Some((_, s)) = LINE.with(|l| l.borrow_mut().take()) {
             line(&s);
         }
+    }
+
+    /// Ghi dòng của lần chụp hiện tại sau 300 ms, trừ khi lần chụp sau đã ghi hộ.
+    pub fn flush_later() {
+        let Some(t0) = LINE.with(|l| l.borrow().as_ref().map(|(t, _)| *t)) else {
+            return;
+        };
+        glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || {
+            if LINE.with(|l| l.borrow().as_ref().is_some_and(|(t, _)| *t == t0)) {
+                flush();
+            }
+        });
     }
 
     pub fn line(s: &str) {
@@ -61,7 +73,7 @@ mod on {
     pub fn begin(_: i64) {}
     pub fn put(_: &str, _: impl std::fmt::Display) {}
     pub fn mark(_: &str) {}
-    pub fn flush() {}
+    pub fn flush_later() {}
 }
 
 pub use on::*;
