@@ -3,14 +3,14 @@ title: 'S2 — Chú thích và Lưu trên GNOME (SnapVN Linux)'
 type: feature
 ticket: '2'
 created: '2026-12-22'
-status: in-progress
+status: built
 baseline_revision: '8daaeba06d60d8c7b37755f8ed827c88a72359fd'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/epic-snapvn-linux/tickets/story-chu-thich-va-luu-tren-gnome.md
@@ -69,10 +69,10 @@ context:
 
 **Execution:**
 - [x] `snapvn-core/src/{annot,icons}.rs`, `snapvn/src/{annot,icons,overlay,save}.rs` -- chuyển phần thuần, kiểm bản Windows, commit riêng -- AD-11
-- [ ] `snapvn-linux/src/{annot,paint}.rs` -- vẽ Dấu vẽ, biểu tượng, hai thanh, bảng phụ, tooltip -- REQ-42 đến 65, 119
-- [ ] `snapvn-linux/src/{overlay,edit}.rs` -- công cụ, chuột, phím, ô nhập chữ có bộ gõ, Undo -- REQ-39, 41, 48 đến 66, 74, 107
-- [ ] `snapvn-linux/src/{output,overlay,app}.rs` -- ảnh kết quả có Dấu vẽ, Copy, hộp thoại Lưu, ghi PNG, lỗi -- REQ-68, 72 đến 79, 84, 108, 121
-- [ ] Kiểm thử đơn vị cho công cụ, tính lại màu ô mờ, tên tệp, ghép ảnh; chạy các ca VM; ghi `s2-results.md`
+- [x] `snapvn-linux/src/{annot,paint}.rs` -- vẽ Dấu vẽ, biểu tượng, hai thanh, bảng phụ, tooltip -- REQ-42 đến 65, 119
+- [x] `snapvn-linux/src/{overlay,edit}.rs` -- công cụ, chuột, phím, ô nhập chữ có bộ gõ, Undo -- REQ-39, 41, 48 đến 66, 74, 107
+- [x] `snapvn-linux/src/{output,overlay,app}.rs` -- ảnh kết quả có Dấu vẽ, Copy, hộp thoại Lưu, ghi PNG, lỗi -- REQ-68, 72 đến 79, 84, 108, 121
+- [x] Kiểm thử đơn vị cho công cụ, tính lại màu ô mờ, tên tệp, ghép ảnh; chạy các ca VM; ghi `s2-results.md`
 
 **Acceptance Criteria:**
 - Mọi ca trong bảng Verification của story đạt và có bằng chứng.
@@ -80,9 +80,31 @@ context:
 
 ## Implementation Notes
 
+- Viết trực tiếp trong phiên này, không qua subagent, vì chủ dự án không yêu cầu dùng subagent.
+- Tên tệp khác kế hoạch: trạng thái và điều khiển (công cụ, chuột, Undo) nằm ở `board.rs`, không dính GTK; ô nhập chữ ở `entry.rs`. `overlay.rs` chỉ nối GTK, vẽ và xuất ảnh.
+- Phép thử bộ nhớ lộ ra lỗi: sau 10 lần chụp còn 131 MB. Heap đang dùng chỉ 5 MB; glibc nâng ngưỡng mmap nên ảnh nằm trong heap của luồng phụ và `malloc_trim` không trả. `mem.rs` cố định ngưỡng ở 1 MB; còn 18 MB.
+- `gtk4-rs` không có pangocairo, nên chữ được vẽ qua nút chữ của GSK (`paint::put_layout`), dùng chung cho Lớp phủ và ảnh kết quả.
+- Ghi PNG qua tệp tạm cùng thư mục rồi đổi tên, để lỗi giữa chừng không làm hỏng tệp cũ.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Quick, một reviewer không có ngữ cảnh, diff từ `8daaeba`.
+
+| # | Phát hiện | Kết luận | Bằng chứng và cách xử lý |
+| --- | --- | --- | --- |
+| 1 | Chưa có `s2-results.md` và bằng chứng | low, patch | Đúng lúc review; các ca khi đó đang chạy. Đã ghi `s2-results.md` và `s2-evidence/` |
+| 2 | Ctrl+X, Ctrl+Insert, Shift+Delete trong ô chữ đổi clipboard (INV-6) | medium, patch | `Inner::key` cho các phím này đi vào `TextView`. Đã chặn (`entry::blocked` và nhánh Ctrl); thử lại: clipboard giữ nguyên |
+| 3 | Ctrl+S khi bộ gõ đang ghép có thể lặp từ cuối | false | Thử với Unikey: `việt` còn gạch chân, Ctrl+S, Cancel, gõ tiếp, Save; tệp có đúng `việt nam đất` |
+| 4 | Lưu đã xác nhận bị mất khi mất focus hoặc ESC lúc đợi ảnh sạch | medium, patch | Đúng với mất focus: `modal` tắt quá sớm. Nay giữ tới khi có kết quả; thử với ảnh sạch trễ 6 giây: Alt+Tab, tệp vẫn được lưu. ESC giữ nguyên nghĩa huỷ, vì là lệnh của người dùng |
+| 5 | Ghi đè qua `rename` làm mất quyền và liên kết của tệp cũ | low, patch | Dùng `replace_contents` của GLib; có kiểm thử đơn vị cho liên kết |
+| 6 | Tab chèn ký tự tab, khác bản Windows | low, patch | Chặn cùng chỗ với #2 |
+| 7 | Callback `preedit-changed` không nằm trong `guard` (AD-16) | low, patch | Đã bọc |
+| 8 | `Outcome` lệch hợp đồng trong kiến trúc | low, patch | Trả lại `Copied`, `Saved`, `Failed(String)`. `Saved` không kèm đường dẫn vì `app` không dùng tới |
+| 9 | Ba task nằm chung commit `3e325a4` | low, reject | Đúng, nhưng tách ra phải viết lại lịch sử; ba phần dùng chung `overlay.rs` và chỉ chạy được khi đi cùng nhau |
+
+Tự phát hiện khi kiểm: chữ dài quá Vùng chọn bị ô nhập cuộn lệch 5 px so với sau khi chốt; đã sửa, đo lại trùng nhau.
 
 ## Design Notes
 
