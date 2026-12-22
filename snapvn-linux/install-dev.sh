@@ -9,12 +9,14 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 bin=$HOME/.local/bin/snapvn
 desktop=$data/applications/$id.desktop
 icon=$data/icons/hicolor/scalable/apps/$id.svg
+tray=$data/icons/hicolor/symbolic/apps/$id-symbolic.svg
 if [ "${1:-}" = --remove ]; then
-  rm -f "$bin" "$desktop" "$icon"
+  rm -f "$bin" "$desktop" "$icon" "$tray"
   exit
 fi
 install -Dm755 "${1:-$here/target/release/snapvn}" "$bin"
 install -Dm644 "$here/data/$id.svg" "$icon"
+install -Dm644 "$here/data/$id-symbolic.svg" "$tray"
 mkdir -p "$(dirname "$desktop")"
 sed "s|@BIN@|$bin|" "$here/data/$id.desktop" > "$desktop"
 echo "Đã cài $bin"

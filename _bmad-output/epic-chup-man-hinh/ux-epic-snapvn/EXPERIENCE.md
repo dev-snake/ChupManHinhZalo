@@ -58,6 +58,6 @@ Không áp dụng: trạng thái rỗng, đang tải, ngoại tuyến, quyền t
 - **Thanh hành động (4 ô):** ✕ `Thoát (ESC)` · Lưu `Lưu (Ctrl+S)` · Copy `Copy (Ctrl+C)` · ✓ xanh `Copy và thoát (Enter)`. Rộng 4 × 68 px. Trong Zalo, ✓ là "Gửi vào cửa sổ chat"; ở SnapVN, ✓ và Copy cùng chép ảnh rồi đóng Lớp phủ.
 - **Bảng công cụ (6 ô, cao 6 × 68 px):** Chú thích, Vẽ, Vẽ hình, Làm mờ, Chọn màu và nét vẽ, Undo. Bỏ ô OCR. Đáy vẫn bằng đáy Vùng chọn.
 - **Bảng phụ Vẽ hình:** nền trắng, ô 68 px, icon đen 28 px. Ô được rê chuột hoặc đang chọn: nền xám nhạt #EDEDED, icon #0068FF. Không đổi nền sang đen như Bảng công cụ. [ASSUMPTION: màu rê chuột chưa đo ở Zalo]
-- **Biểu tượng Khay:** khung ngắm 4 góc trên nền vuông bo góc màu xanh ngọc #0F7B6C. Không dùng chữ Z và không dùng màu xanh của Zalo (INV-4).
+- **Biểu tượng Khay:** ô vuông viền nét đứt, một màu, không nền: trắng trên thanh tác vụ tối, đen trên thanh sáng. Icon ứng dụng (cửa sổ, dock, thông báo) là cùng hình, màu đen trên ô trắng bo góc. Chủ dự án yêu cầu 2026-12-22, thay khung ngắm nền #0F7B6C. Không dùng chữ Z và không dùng màu xanh của Zalo (INV-4).
 - **Cửa sổ Cài đặt:** cửa sổ Windows chuẩn khoảng 380 px logic. Hàng Phím chụp gồm ô tick Ctrl, Alt, Shift cộng một ô một ký tự. Dòng lỗi đỏ nằm dưới hàng đó. Công tắc `Khởi động cùng Windows`, mặc định tắt. Hai nút `Đóng` và `Lưu`.
 - **Icon công cụ:** vẽ lại theo nét mảnh 2 px, giữ cách bố trí của Zalo nhưng không sao chép hình (OQ-4).

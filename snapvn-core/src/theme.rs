@@ -47,8 +47,6 @@ pub const MAG_LABEL_W: f32 = 139.0;
 pub const MAG_LABEL_RGB: u32 = 0x2B2B2B;
 pub const MAG_LABEL_SIZE: f32 = 20.0;
 
-pub const TRAY_RGB: u32 = 0x0F7B6C;
-
 pub const MSG_CAPTURE_FAIL: &str = "Không chụp được màn hình.";
 pub const MSG_CLIPBOARD_FAIL: &str = "Không chép được ảnh vào clipboard. Thử lại.";
 pub const MENU_SNAP: &str = "Chụp ngay";

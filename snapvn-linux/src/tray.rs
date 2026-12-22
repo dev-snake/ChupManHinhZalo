@@ -54,7 +54,7 @@ fn item_prop(name: &str) -> Variant {
         "Id" => "snapvn".to_variant(),
         "Title" => theme::APP_NAME.to_variant(),
         "Status" => "Active".to_variant(),
-        "IconName" => APP_ID.to_variant(),
+        "IconName" => format!("{APP_ID}-symbolic").to_variant(),
         "ItemIsMenu" => true.to_variant(),
         "Menu" => object_path(MENU),
         _ => "".to_variant(),

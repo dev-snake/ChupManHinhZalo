@@ -260,6 +260,7 @@ unsafe extern "system" fn msg_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
             });
             snap();
         }
+        WM_SETTINGCHANGE => tray::refresh_icon(hwnd),
         tray::WM_TRAY => match (lp.0 & 0xFFFF) as u32 {
             WM_LBUTTONUP => snap(),
             WM_RBUTTONUP | WM_CONTEXTMENU => {
