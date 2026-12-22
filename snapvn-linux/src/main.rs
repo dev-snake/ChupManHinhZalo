@@ -2,6 +2,7 @@
 
 mod annot;
 mod app;
+mod autostart;
 mod board;
 mod capture;
 mod cast;
@@ -13,6 +14,7 @@ mod overlay;
 mod paint;
 mod patch;
 mod portal;
+mod settings;
 mod setup;
 mod shortcut;
 mod state;

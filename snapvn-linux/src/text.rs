@@ -17,6 +17,17 @@ pub const DENIED: &str =
     "Quyền chụp màn hình đang tắt. Bấm Cấp quyền ở dòng Chụp màn hình rồi chọn Allow.";
 pub const SHORTCUT_DESC: &str = "Chụp màn hình bằng SnapVN";
 pub const MENU_QUIT: &str = "Thoát";
+pub const NO_KEY: &str = "Chưa có";
+pub const CHANGE_KEY: &str = "Đổi phím…";
+pub const SET_KEY: &str = "Đặt phím…";
+pub const SETTINGS_HINT: &str =
+    "Đổi phím trong Cài đặt của GNOME: bấm Global Shortcuts rồi bấm biểu tượng bút chì.";
+pub const GNOME_SETTINGS_FAILED: &str = "Không mở được Cài đặt của GNOME.";
+pub const BOOT: &str = "Khởi động cùng máy";
+
+pub fn boot_failed(why: &str) -> String {
+    format!("Không đổi được tự khởi động: {why}.")
+}
 
 pub fn missing(name: &str) -> String {
     format!("Còn thiếu quyền: {name}. Bấm Cấp quyền ở dòng đó để chụp được.")

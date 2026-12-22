@@ -7,7 +7,7 @@ use glib::{Variant, VariantDict};
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 use snapvn_core::theme;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const ITEM: &str = "/StatusNotifierItem";
@@ -39,10 +39,25 @@ const XML: &str = r#"<node>
 <signal name="LayoutUpdated"><arg type="u"/><arg type="i"/></signal>
 </interface></node>"#;
 
-/// Mục menu: mã, nhãn. Story 3 thêm `Cài đặt`.
-const ITEMS: [(i32, &str); 2] = [(1, theme::MENU_SNAP), (2, text::MENU_QUIT)];
+const ID_SNAP: i32 = 1;
+const ID_QUIT: i32 = 2;
+const ID_SETTINGS: i32 = 3;
+/// Mục menu theo thứ tự hiện (REQ-06).
+const ITEMS: [(i32, &str); 3] = [
+    (ID_SNAP, theme::MENU_SNAP),
+    (ID_SETTINGS, theme::MENU_SETTINGS),
+    (ID_QUIT, text::MENU_QUIT),
+];
+
+#[derive(Default)]
+struct Menu {
+    /// Phím chụp để ghi kèm mục `Chụp ngay`.
+    key: RefCell<Option<String>>,
+    revision: Cell<u32>,
+}
 
 pub struct Tray {
+    menu: Rc<Menu>,
     bus: gio::DBusConnection,
     ids: Vec<gio::RegistrationId>,
     _watch: gio::SignalSubscription,
@@ -71,11 +86,14 @@ fn menu_prop(name: &str) -> Variant {
 }
 
 /// Thuộc tính `a{sv}` của một mục; mã 0 là gốc menu.
-fn props(id: i32) -> Variant {
+fn props(id: i32, key: Option<&str>) -> Variant {
     let d = VariantDict::new(None);
     match ITEMS.iter().find(|(i, _)| *i == id) {
         Some((_, label)) => {
-            d.insert("label", *label);
+            match key.filter(|_| id == ID_SNAP) {
+                Some(k) => d.insert("label", format!("{label} ({k})")),
+                None => d.insert("label", *label),
+            }
             d.insert("enabled", true);
             d.insert("visible", true);
         }
@@ -84,16 +102,18 @@ fn props(id: i32) -> Variant {
     d.end()
 }
 
-fn node(id: i32, children: Vec<Variant>) -> Variant {
+fn node(id: i32, key: Option<&str>, children: Vec<Variant>) -> Variant {
     let kids = Variant::array_from_iter_with_type(
         glib::VariantTy::VARIANT,
         children.iter().map(Variant::from_variant),
     );
-    Variant::tuple_from_iter([id.to_variant(), props(id), kids])
+    Variant::tuple_from_iter([id.to_variant(), props(id, key), kids])
 }
 
 /// Trả lời một lời gọi của menu. Phần tử thứ hai là mã mục vừa được bấm.
-fn menu_call(method: &str, args: &Variant) -> (Option<Variant>, Option<i32>) {
+fn menu_call(method: &str, args: &Variant, menu: &Menu) -> (Option<Variant>, Option<i32>) {
+    let key = menu.key.borrow();
+    let key = key.as_deref();
     let arg = |i| args.try_child_value(i);
     let clicked = |e: &Variant| {
         let id = e.try_child_value(0)?.get::<i32>()?;
@@ -103,10 +123,11 @@ fn menu_call(method: &str, args: &Variant) -> (Option<Variant>, Option<i32>) {
         "GetLayout" => {
             let id = arg(0).and_then(|v| v.get::<i32>()).unwrap_or(0);
             let kids = match id {
-                0 => ITEMS.iter().map(|(i, _)| node(*i, vec![])).collect(),
+                0 => ITEMS.iter().map(|(i, _)| node(*i, key, vec![])).collect(),
                 _ => vec![],
             };
-            Variant::tuple_from_iter([1u32.to_variant(), node(id, kids)])
+            let revision = menu.revision.get().max(1);
+            Variant::tuple_from_iter([revision.to_variant(), node(id, key, kids)])
         }
         "GetGroupProperties" => {
             let mut ids = arg(0).and_then(|v| v.get::<Vec<i32>>()).unwrap_or_default();
@@ -116,13 +137,13 @@ fn menu_call(method: &str, args: &Variant) -> (Option<Variant>, Option<i32>) {
             let ty = glib::VariantTy::new("(ia{sv})").expect("kiểu hợp lệ");
             let list = ids
                 .into_iter()
-                .map(|i| Variant::tuple_from_iter([i.to_variant(), props(i)]));
+                .map(|i| Variant::tuple_from_iter([i.to_variant(), props(i, key)]));
             Variant::tuple_from_iter([Variant::array_from_iter_with_type(ty, list)])
         }
         "GetProperty" => {
             let id = arg(0).and_then(|v| v.get::<i32>()).unwrap_or(0);
             let name = arg(1).and_then(|v| v.get::<String>()).unwrap_or_default();
-            let v = VariantDict::new(Some(&props(id))).lookup_value(&name, None);
+            let v = VariantDict::new(Some(&props(id, key))).lookup_value(&name, None);
             Variant::tuple_from_iter([Variant::from_variant(&v.unwrap_or_else(|| "".to_variant()))])
         }
         "Event" => return (None, clicked(args)),
@@ -162,6 +183,7 @@ impl Tray {
         let info = gio::DBusNodeInfo::for_xml(XML)?;
         let iface = |n| info.lookup_interface(n).expect("có trong XML");
         let token = Rc::new(RefCell::new(None::<String>));
+        let state = Rc::new(Menu::default());
 
         let t = token.clone();
         let item = bus
@@ -174,14 +196,16 @@ impl Tray {
             })
             .property(|_, _, _, _, name| item_prop(name))
             .build()?;
+        let shown = state.clone();
         let menu = bus
             .register_object(MENU, &iface("com.canonical.dbusmenu"))
             .method_call(move |_, _, _, _, method, args, inv| {
-                let (reply, hit) = menu_call(method, &args);
+                let (reply, hit) = menu_call(method, &args, &shown);
                 inv.return_value(reply.as_ref());
                 match hit {
-                    Some(1) => on(Cmd::Snap, token.take()),
-                    Some(2) => on(Cmd::Quit, None),
+                    Some(ID_SNAP) => on(Cmd::Snap, token.take()),
+                    Some(ID_SETTINGS) => on(Cmd::OpenSettings, token.take()),
+                    Some(ID_QUIT) => on(Cmd::Quit, None),
                     _ => {}
                 }
             })
@@ -208,10 +232,30 @@ impl Tray {
         );
         register(bus);
         Ok(Tray {
+            menu: state,
             bus: bus.clone(),
             ids: vec![item, menu],
             _watch: watch,
         })
+    }
+}
+
+impl Tray {
+    /// Ghi phím mới lên mục `Chụp ngay` và báo Khay đọc lại menu.
+    pub fn set_key(&self, key: Option<String>) {
+        if *self.menu.key.borrow() == key {
+            return;
+        }
+        self.menu.key.replace(key);
+        let revision = self.menu.revision.get().max(1) + 1;
+        self.menu.revision.set(revision);
+        let _ = self.bus.emit_signal(
+            None,
+            MENU,
+            "com.canonical.dbusmenu",
+            "LayoutUpdated",
+            Some(&(revision, 0i32).to_variant()),
+        );
     }
 }
 
@@ -228,13 +272,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn layout_lists_both_items() {
+    fn layout_lists_the_items() {
         let args = (0i32, -1i32, Vec::<String>::new()).to_variant();
-        let (r, hit) = menu_call("GetLayout", &args);
+        let (r, hit) = menu_call("GetLayout", &args, &Menu::default());
         let r = r.unwrap();
         assert_eq!(r.type_().as_str(), "(u(ia{sv}av))");
-        assert_eq!(r.child_value(1).child_value(2).n_children(), 2);
+        assert_eq!(r.child_value(1).child_value(2).n_children(), 3);
         assert!(hit.is_none());
+    }
+
+    #[test]
+    fn the_snap_item_names_the_key() {
+        let menu = Menu::default();
+        menu.key.replace(Some("Ctrl+Alt+Z".into()));
+        let args = (vec![ID_SNAP, ID_QUIT], Vec::<String>::new()).to_variant();
+        let r = menu_call("GetGroupProperties", &args, &menu).0.unwrap();
+        let out = r.print(false).to_string();
+        assert!(
+            out.contains("Chụp ngay (Ctrl+Alt+Z)") && out.contains("'Thoát'"),
+            "{out}"
+        );
     }
 
     #[test]
@@ -249,7 +306,15 @@ mod tests {
             ("AboutToShow", (0i32,).to_variant(), "(b)"),
             ("AboutToShowGroup", (vec![0i32],).to_variant(), "(aiai)"),
         ] {
-            assert_eq!(menu_call(m, &args).0.unwrap().type_().as_str(), ty, "{m}");
+            assert_eq!(
+                menu_call(m, &args, &Menu::default())
+                    .0
+                    .unwrap()
+                    .type_()
+                    .as_str(),
+                ty,
+                "{m}"
+            );
         }
     }
 
@@ -264,7 +329,10 @@ mod tests {
                 0u32.to_variant(),
             ])
         };
-        assert_eq!(menu_call("Event", &ev("clicked")).1, Some(2));
-        assert_eq!(menu_call("Event", &ev("hovered")).1, None);
+        assert_eq!(
+            menu_call("Event", &ev("clicked"), &Menu::default()).1,
+            Some(2)
+        );
+        assert_eq!(menu_call("Event", &ev("hovered"), &Menu::default()).1, None);
     }
 }

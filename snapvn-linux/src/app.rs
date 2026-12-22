@@ -3,11 +3,12 @@
 use crate::capture::{Capture, CaptureError, Perm, Shot};
 use crate::overlay::{Outcome, Overlay};
 use crate::portal::Portal;
+use crate::settings::Settings;
 use crate::setup::Setup;
 use crate::shortcut::Shortcut;
 use crate::state::{self, State};
 use crate::tray::Tray;
-use crate::{cast, task, text, timing, APP_ID};
+use crate::{autostart, cast, shortcut, task, text, timing, APP_ID};
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 use snapvn_core::theme;
@@ -23,6 +24,7 @@ pub const NOTICE: &str = "snapvn";
 pub enum Cmd {
     Snap,
     OpenSetup(Option<Perm>),
+    OpenSettings,
     Quit,
 }
 
@@ -33,6 +35,9 @@ pub struct App {
     pub shortcut: Shortcut,
     pub state: RefCell<State>,
     pub setup: RefCell<Option<Rc<Setup>>>,
+    pub settings: RefCell<Option<Rc<Settings>>>,
+    /// Người dùng vừa mở ứng dụng bằng tay; báo phím khi việc gắn lại xong (REQ-03).
+    greet: Cell<bool>,
     overlay: RefCell<Option<Overlay>>,
     tray: RefCell<Option<Tray>>,
     watch: OnceCell<Vec<gio::SignalSubscription>>,
@@ -73,31 +78,49 @@ pub fn run() -> glib::ExitCode {
         let _ = h.set(gtk.hold());
         let _ = slot.set(App::start(gtk, portal.clone()));
     });
+    // Lần `activate` đầu của phiên đăng nhập thì im lặng hoàn toàn (REQ-118, AD-17).
+    let silent = Cell::new(autostart::at_login());
     gtk.connect_activate(move |_| {
+        if silent.replace(false) {
+            return;
+        }
         if let Some(app) = app.get() {
             if !app.state.borrow().setup_done {
                 app.send(Cmd::OpenSetup(None), None);
+            } else {
+                app.greet();
             }
         }
     });
-    gtk.run()
+    // Tham số dòng lệnh do `autostart` đọc; GApplication sẽ từ chối cờ lạ.
+    gtk.run_with_args::<&str>(&[])
 }
 
 impl App {
     fn start(gtk: &gtk4::Application, portal: Rc<Portal>) -> Rc<App> {
         let app = Rc::new_cyclic(|weak: &std::rc::Weak<App>| {
-            let w = weak.clone();
+            let (w, changed) = (weak.clone(), weak.clone());
             App {
                 gtk: gtk.clone(),
-                shortcut: Shortcut::new(portal.clone(), move |token| {
-                    if let Some(a) = w.upgrade() {
-                        a.send(Cmd::Snap, token);
-                    }
-                }),
+                shortcut: Shortcut::new(
+                    portal.clone(),
+                    move |token| {
+                        if let Some(a) = w.upgrade() {
+                            a.send(Cmd::Snap, token);
+                        }
+                    },
+                    move || {
+                        if let Some(a) = changed.upgrade() {
+                            a.key_changed();
+                        }
+                    },
+                ),
                 portal,
                 capture: Capture::default(),
                 state: RefCell::new(state::load()),
                 setup: RefCell::default(),
+                settings: RefCell::default(),
+                greet: Cell::new(false),
                 overlay: RefCell::default(),
                 tray: RefCell::default(),
                 watch: OnceCell::new(),
@@ -132,7 +155,9 @@ impl App {
         // Chưa xin phím lần nào thì không gọi portal (AD-17). Thoát giữa lúc thiết lập thì GNOME đã nhớ
         // phím, nên vẫn gắn lại.
         let ready = app.state.borrow().setup_done;
-        app.restore_shortcut(ready);
+        if ready || !autostart::at_login() {
+            app.restore_shortcut(ready);
+        }
         app
     }
 
@@ -146,6 +171,7 @@ impl App {
             move || match cmd {
                 Cmd::Snap => me.snap(glib::monotonic_time(), token),
                 Cmd::OpenSetup(perm) => me.open_setup(perm, false, token.as_deref()),
+                Cmd::OpenSettings => me.open_settings(token.as_deref()),
                 Cmd::Quit => me.quit(),
             },
         );
@@ -162,6 +188,71 @@ impl App {
     }
 
     // ---- Phím chụp ----
+
+    /// Tên phím đang gán để hiện cho người dùng.
+    fn key_name(&self) -> Option<String> {
+        self.shortcut.trigger().map(|t| shortcut::pretty(&t))
+    }
+
+    /// Phím đang gán vừa đổi: cập nhật Khay và Cửa sổ Cài đặt.
+    fn key_changed(self: &Rc<Self>) {
+        if let Some(t) = self.tray.borrow().as_ref() {
+            t.set_key(self.key_name());
+        }
+        let open = self.settings.borrow().clone();
+        if let Some(s) = open {
+            s.refresh(self);
+        }
+    }
+
+    pub fn reread_key(self: &Rc<Self>) {
+        let me = self.clone();
+        task::spawn(|| {}, async move { me.shortcut.list().await });
+    }
+
+    /// REQ-112: GNOME còn giữ mục phím thì mở trang SnapVN trong Cài đặt của GNOME, không thì xin
+    /// phím để GNOME hiện hộp hỏi.
+    pub fn change_key(self: &Rc<Self>) {
+        if !Shortcut::needs_prompt() {
+            if let Err(e) = open_gnome_settings() {
+                eprintln!("snapvn: không mở được Cài đặt của GNOME: {e}");
+                if let Some(s) = self.settings.borrow().as_ref() {
+                    s.say(text::GNOME_SETTINGS_FAILED);
+                }
+            }
+            return;
+        }
+        if self.asking.replace(true) {
+            return;
+        }
+        let (me, crash) = (self.clone(), self.clone());
+        let task = task::spawn(move || crash.asking.set(false), async move {
+            if !matches!(me.shortcut.bind(None).await, Ok(true)) {
+                me.notify(text::NO_SHORTCUT); // REQ-105
+            }
+            me.asking.set(false);
+            me.key_changed();
+        });
+        self.grant.replace(Some(task));
+    }
+
+    /// REQ-03: báo phím khi người dùng mở ứng dụng bằng tay.
+    fn greet(self: &Rc<Self>) {
+        self.greet.set(true);
+        if !self.restoring.get() {
+            self.say_running();
+        }
+    }
+
+    fn say_running(&self) {
+        if !self.greet.replace(false) {
+            return;
+        }
+        match self.key_name() {
+            Some(k) => self.notify(&theme::running(&k)),
+            None => self.notify(text::NO_SHORTCUT),
+        }
+    }
 
     /// Cổng portal hoặc phần GNOME của nó vừa chết hay vừa có chủ mới (AD-15).
     ///
@@ -216,8 +307,10 @@ impl App {
             }
             me.restoring.set(false);
             if !quiet {
+                me.greet.set(false); // câu dưới đã nói đủ
                 me.notify(text::NO_SHORTCUT);
             }
+            me.say_running();
             me.refresh_setup();
         });
     }
@@ -263,6 +356,20 @@ impl App {
         };
         if let Some(p) = perm {
             setup.explain(p, denied);
+        }
+    }
+
+    fn open_settings(self: &Rc<Self>, token: Option<&str>) {
+        let open = self.settings.borrow().clone();
+        match open {
+            Some(s) => {
+                s.refresh(self);
+                s.show(token);
+            }
+            None => {
+                let s = Settings::open(self, token);
+                self.settings.replace(Some(s));
+            }
         }
     }
 
@@ -399,6 +506,9 @@ impl App {
         if let Some(s) = self.setup.take() {
             s.win.destroy();
         }
+        if let Some(s) = self.settings.take() {
+            s.win.destroy();
+        }
         self.tray.take(); // REQ-09
         let me = self.clone();
         task::spawn(|| {}, async move {
@@ -414,4 +524,15 @@ impl App {
             me.gtk.quit();
         });
     }
+}
+
+/// Mở trang SnapVN trong Cài đặt của GNOME, kèm mã kích hoạt để cửa sổ hiện lên trước.
+fn open_gnome_settings() -> Result<(), glib::Error> {
+    let info = gio::AppInfo::create_from_commandline(
+        format!("gnome-control-center applications {APP_ID}"),
+        None,
+        gio::AppInfoCreateFlags::SUPPORTS_STARTUP_NOTIFICATION,
+    )?;
+    let context = gtk4::gdk::Display::default().map(|d| d.app_launch_context());
+    info.launch(&[], context.as_ref())
 }
