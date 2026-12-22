@@ -68,7 +68,7 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `snapvn-core/src/{annot,icons}.rs`, `snapvn/src/{annot,icons,overlay,save}.rs` -- chuyển phần thuần, kiểm bản Windows, commit riêng -- AD-11
+- [x] `snapvn-core/src/{annot,icons}.rs`, `snapvn/src/{annot,icons,overlay,save}.rs` -- chuyển phần thuần, kiểm bản Windows, commit riêng -- AD-11
 - [ ] `snapvn-linux/src/{annot,paint}.rs` -- vẽ Dấu vẽ, biểu tượng, hai thanh, bảng phụ, tooltip -- REQ-42 đến 65, 119
 - [ ] `snapvn-linux/src/{overlay,edit}.rs` -- công cụ, chuột, phím, ô nhập chữ có bộ gõ, Undo -- REQ-39, 41, 48 đến 66, 74, 107
 - [ ] `snapvn-linux/src/{output,overlay,app}.rs` -- ảnh kết quả có Dấu vẽ, Copy, hộp thoại Lưu, ghi PNG, lỗi -- REQ-68, 72 đến 79, 84, 108, 121

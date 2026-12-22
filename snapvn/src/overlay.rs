@@ -330,7 +330,11 @@ impl Overlay {
         let block = px(theme::MOSAIC_BLOCK, self.dpi).round() as i32;
         if let Some(Mark::Mosaic { cells }) = self.current.as_mut() {
             annot::add_mosaic(
-                &self.frozen,
+                &annot::Pixels {
+                    px: &self.frozen.bgra,
+                    w: self.frozen.w,
+                    h: self.frozen.h,
+                },
                 cells,
                 &mut self.seen,
                 x,
