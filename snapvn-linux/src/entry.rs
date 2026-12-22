@@ -1,6 +1,6 @@
 //! Ô nhập chữ trên Lớp phủ, dùng `gtk::TextView` để nhận bộ gõ tiếng Việt (REQ-62, REQ-74, AD-19).
 
-use crate::annot;
+use crate::{annot, task};
 use gtk4::gdk;
 use gtk4::prelude::*;
 use snapvn_core::theme::{self, px};
@@ -8,6 +8,34 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const CLASS: &str = "snapvn-entry";
+
+/// Phím không phải để gõ: bôi đen, cắt, dán, menu và Tab.
+pub fn blocked(key: gdk::Key, state: gdk::ModifierType) -> bool {
+    use gdk::Key as K;
+    let shift = state.contains(gdk::ModifierType::SHIFT_MASK);
+    match key {
+        K::Tab | K::KP_Tab | K::ISO_Left_Tab | K::Insert | K::KP_Insert | K::Menu | K::F10 => true,
+        K::Delete
+        | K::KP_Delete
+        | K::Left
+        | K::Right
+        | K::Up
+        | K::Down
+        | K::Home
+        | K::End
+        | K::Page_Up
+        | K::Page_Down
+        | K::KP_Left
+        | K::KP_Right
+        | K::KP_Up
+        | K::KP_Down
+        | K::KP_Home
+        | K::KP_End
+        | K::KP_Page_Up
+        | K::KP_Page_Down => shift,
+        _ => false,
+    }
+}
 
 pub struct Entry {
     pub id: u32,
@@ -32,7 +60,9 @@ impl Entry {
         view.buffer().set_enable_undo(false);
         let preedit = Rc::new(RefCell::new(String::new()));
         let p = preedit.clone();
-        view.connect_preedit_changed(move |_, s| *p.borrow_mut() = s.into());
+        view.connect_preedit_changed(move |_, s| {
+            task::guard(|| {}, || *p.borrow_mut() = s.into());
+        });
 
         let family = parent
             .as_ref()

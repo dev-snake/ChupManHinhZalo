@@ -365,13 +365,12 @@ impl App {
 
     fn outcome(self: &Rc<Self>, out: Outcome) {
         match out {
-            Outcome::Done | Outcome::Cancelled => self.reset(),
+            Outcome::Copied | Outcome::Saved | Outcome::Cancelled => self.reset(),
             Outcome::Crashed => {
                 eprintln!("snapvn: Lớp phủ bị panic, đã đóng");
                 self.reset();
             }
-            Outcome::Failed(say, why) => {
-                eprintln!("snapvn: không xuất được ảnh: {why}");
+            Outcome::Failed(say) => {
                 self.notify(&say); // REQ-84, REQ-111
             }
         }

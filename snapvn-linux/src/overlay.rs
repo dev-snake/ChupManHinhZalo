@@ -2,7 +2,7 @@
 
 use crate::board::{Act, Board, Drag};
 use crate::capture::Frozen;
-use crate::entry::Entry;
+use crate::entry::{self, Entry};
 use crate::output::{self, Image};
 use crate::{annot, mem, paint, task, timing};
 use gtk4::prelude::*;
@@ -19,11 +19,11 @@ use std::time::Duration;
 
 /// Kết cục của một Lớp phủ, báo cho `app`.
 pub enum Outcome {
-    /// Đã chép ảnh hoặc đã lưu tệp.
-    Done,
+    Copied,
+    Saved,
     Cancelled,
-    /// Lỗi khi xuất ảnh: câu báo cho người dùng và lý do. Lớp phủ vẫn mở.
-    Failed(String, String),
+    /// Lỗi khi xuất ảnh: câu báo cho người dùng. Lớp phủ vẫn mở.
+    Failed(String),
     /// Panic trong một callback.
     Crashed,
 }
@@ -218,18 +218,18 @@ mod imp {
             let (Some(v), Some(e)) = (view.as_ref(), entry.as_ref()) else {
                 return;
             };
-            let Some((l, t, r, b)) = self.entry_box(v) else {
+            let Some((l, t, ..)) = self.entry_box(v) else {
                 return;
             };
             let k = width as f32 / v.img.width() as f32;
             let (min_w, ..) = e.view.measure(gtk4::Orientation::Horizontal, -1);
-            let w = ((r - l) as i32).max(min_w);
+            // Rộng và cao hơn chữ nhiều, để ô không bao giờ tự cuộn; phần thừa bị cắt ở mép Vùng chọn.
+            let w = min_w + v.img.width();
             let (min_h, ..) = e.view.measure(gtk4::Orientation::Vertical, w);
             let at = gsk::Transform::new()
                 .scale(k, k)
                 .translate(&graphene::Point::new(l, t));
-            e.view
-                .allocate(w, ((b - t) as i32).max(min_h), -1, Some(at));
+            e.view.allocate(w, min_h + v.img.height(), -1, Some(at));
         }
 
         fn draw(&self, v: &View, snap: &Snapshot) {
@@ -313,6 +313,7 @@ struct Inner {
     job: RefCell<Option<Job>>,
     /// Hộp thoại Lưu đang mở.
     dialog: RefCell<Option<glib::JoinHandle<()>>>,
+    /// Từ lúc mở hộp thoại Lưu tới khi có kết quả: mất focus không đóng Lớp phủ.
     modal: Cell<bool>,
     active: Cell<bool>,
     closed: Cell<bool>,
@@ -772,6 +773,11 @@ impl Inner {
             }
             _ => {}
         }
+        // Ô nhập chữ của GTK còn có phím cắt, chép, bôi đen, menu và Tab. Bản Windows không có, và chép ở
+        // đây sẽ đổi clipboard khi người dùng chưa chọn Copy (INV-6).
+        if editing && (ctrl && !matches!(letter, 'c' | 's' | 'z') || entry::blocked(key, state)) {
+            return true;
+        }
         if ctrl && !alt && ready {
             match letter {
                 'c' => self.start(Job::Copy),
@@ -827,23 +833,34 @@ impl Inner {
             if me.closed.get() {
                 return;
             }
-            me.modal.set(false);
             me.win.present();
             let path = match r {
                 Ok(f) => f
                     .path()
                     .ok_or("nơi này không nằm trên máy".to_string())
                     .and_then(output::png_path),
-                Err(e) if e.matches(gtk4::DialogError::Dismissed) => return,
-                Err(e) if e.matches(gtk4::DialogError::Cancelled) => return,
+                Err(e)
+                    if e.matches(gtk4::DialogError::Dismissed)
+                        || e.matches(gtk4::DialogError::Cancelled) =>
+                {
+                    return me.modal.set(false);
+                }
                 Err(e) => Err(e.message().to_string()),
             };
             match path {
                 Ok(p) => me.start(Job::Save(p)),
-                Err(e) => (me.on)(Outcome::Failed(theme::save_failed(&e), e)),
+                Err(e) => {
+                    me.modal.set(false);
+                    me.failed(theme::save_failed(&e), &e);
+                }
             }
         });
         self.dialog.replace(Some(task));
+    }
+
+    fn failed(&self, say: String, why: &str) {
+        eprintln!("snapvn: không xuất được ảnh: {why}");
+        (self.on)(Outcome::Failed(say));
     }
 
     /// Chốt chữ đang gõ rồi xuất ảnh, đợi ảnh sạch nếu chưa có (REQ-108).
@@ -880,27 +897,25 @@ impl Inner {
             if me.closed.get() {
                 return; // người dùng đã ESC trong lúc nén (INV-6)
             }
-            let (say, res): (fn(&str) -> String, _) = match (job, png) {
-                (Job::Copy, png) => (
-                    |_| theme::MSG_CLIPBOARD_FAIL.into(),
-                    png.and_then(|p| output::to_clipboard(&me.win.clipboard(), p)),
-                ),
-                (Job::Save(path), Ok(p)) => (
-                    theme::save_failed,
-                    gio::spawn_blocking(move || output::save(&path, &p))
-                        .await
-                        .unwrap_or_else(|_| Err("luồng ghi tệp bị panic".into())),
-                ),
-                (Job::Save(_), Err(e)) => (theme::save_failed, Err(e)),
+            let saving = matches!(job, Job::Save(_));
+            let res = match (job, png) {
+                (_, Err(e)) => Err(e),
+                (Job::Copy, Ok(p)) => output::to_clipboard(&me.win.clipboard(), p),
+                (Job::Save(path), Ok(p)) => gio::spawn_blocking(move || output::save(&path, &p))
+                    .await
+                    .unwrap_or_else(|_| Err("luồng ghi tệp bị panic".into())),
             };
             me.busy.set(false);
+            me.modal.set(false);
             if me.closed.get() {
                 return;
             }
-            (me.on)(match res {
-                Ok(()) => Outcome::Done,
-                Err(e) => Outcome::Failed(say(&e), e),
-            });
+            match res {
+                Ok(()) if saving => (me.on)(Outcome::Saved),
+                Ok(()) => (me.on)(Outcome::Copied),
+                Err(e) if saving => me.failed(theme::save_failed(&e), &e),
+                Err(e) => me.failed(theme::MSG_CLIPBOARD_FAIL.into(), &e),
+            }
         });
     }
 }

@@ -2,9 +2,8 @@
 
 use crate::fault;
 use gtk4::prelude::*;
-use gtk4::{gdk, glib};
+use gtk4::{gdk, gio, glib};
 use snapvn_core::geom::Rect;
-use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 /// Ảnh RGB 24 bit liền dòng.
@@ -89,20 +88,26 @@ pub fn png_path(chosen: PathBuf) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-/// Ghi tệp (REQ-77). Ghi vào tệp tạm cùng thư mục rồi đổi tên, để lỗi giữa chừng không làm hỏng tệp cũ.
+/// Ghi tệp (REQ-77). GLib ghi qua tệp tạm nếu được, nên lỗi giữa chừng không làm hỏng tệp cũ; nó cũng
+/// giữ quyền của tệp cũ và ghi xuyên qua liên kết.
 pub fn save(path: &Path, png: &[u8]) -> Result<(), String> {
-    let dir = path.parent().ok_or("đường dẫn không có thư mục")?;
-    let tmp = dir.join(format!(".snapvn-{}.tmp", std::process::id()));
-    let r = std::fs::File::create(&tmp)
-        .and_then(|mut f| f.write_all(png).and_then(|_| f.sync_all()))
-        .and_then(|_| std::fs::rename(&tmp, path));
-    r.map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
+    let new = !path.exists();
+    let r = gio::File::for_path(path).replace_contents(
+        png,
+        None,
+        false,
+        gio::FileCreateFlags::NONE,
+        gio::Cancellable::NONE,
+    );
+    r.map(|_| ()).map_err(|e| {
+        if new {
+            let _ = std::fs::remove_file(path); // không để lại tệp dở
+        }
         match e.kind() {
-            ErrorKind::PermissionDenied => "không có quyền ghi vào thư mục này".into(),
-            ErrorKind::StorageFull => "ổ đĩa đã đầy".into(),
-            ErrorKind::NotFound => "không tìm thấy thư mục".into(),
-            _ => e.to_string(),
+            Some(gio::IOErrorEnum::PermissionDenied) => "không có quyền ghi vào thư mục này".into(),
+            Some(gio::IOErrorEnum::NoSpace) => "ổ đĩa đã đầy".into(),
+            Some(gio::IOErrorEnum::NotFound) => "không tìm thấy thư mục".into(),
+            _ => e.message().to_string(),
         }
     })
 }
@@ -159,8 +164,15 @@ mod tests {
         assert_eq!(png_path(p("a.b")), Err("đã có tệp a.b.png".into()));
         save(&p("a.b.png"), b"22").unwrap(); // hộp thoại đã hỏi ghi đè
         assert_eq!(std::fs::read(p("a.b.png")).unwrap(), b"22");
-        assert!(save(&p("khong/co.png"), b"1").is_err());
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1); // không để lại tệp tạm
+        std::os::unix::fs::symlink(p("a.b.png"), p("lk.png")).unwrap();
+        save(&p("lk.png"), b"333").unwrap(); // ghi vào tệp được trỏ tới
+        assert_eq!(std::fs::read(p("a.b.png")).unwrap(), b"333");
+        assert!(p("lk.png").is_symlink());
+        assert_eq!(
+            save(&p("khong/co.png"), b"1"),
+            Err("không tìm thấy thư mục".into())
+        );
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2); // không để lại tệp tạm
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
