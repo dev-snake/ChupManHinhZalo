@@ -47,7 +47,7 @@ Chủ dự án đã chọn ngày 2026-12-22:
 
 ## Codebase grounding
 
-- **Dùng lại được ngay:** `geom.rs`, `theme.rs`, `toolbar.rs` trong [`snapvn/src/`](../../../snapvn/src/) không gọi crate `windows` và chỉ gọi lẫn nhau. Bản thử tách trên một bản sao: `main.rs` đổi ba dòng, `Cargo.toml` thêm một phụ thuộc, đủ 21 kiểm thử vẫn đạt.
+- **Dùng lại được ngay:** `geom.rs`, `theme.rs`, `toolbar.rs` của bản Windows (nay ở [`core/src/`](../../../core/src/)) không gọi crate `windows` và chỉ gọi lẫn nhau. Bản thử tách trên một bản sao: `main.rs` đổi ba dòng, `Cargo.toml` thêm một phụ thuộc, đủ 21 kiểm thử vẫn đạt.
 - **Không dùng lại:** `config.rs` đọc `%APPDATA%` và giữ Phím chụp, còn trên Linux GNOME giữ phím. Các module còn lại gọi Direct2D, DirectWrite hoặc Win32.
 - **Toạ độ:** số đo trong `theme` là px vật lý ở 150%. `px(v, dpi)` đổi sang màn hình khác. Trên Linux, `dpi` bằng 96 nhân tỷ lệ màn hình.
 - **Bản thử:** mã Python ở [`spike/`](../../research-snapvn-linux/spike/) và máy ảo ở [`vm/`](../../research-snapvn-linux/vm/). Dùng để đối chiếu hành vi và đo; không đưa vào sản phẩm.
