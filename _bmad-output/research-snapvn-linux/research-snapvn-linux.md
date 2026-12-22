@@ -48,7 +48,7 @@ Trượt tiêu chí nào thì cân nhắc tiện ích GNOME Shell hoặc dừng.
 ## Môi trường thử
 
 - Máy phát triển có Ubuntu 26.04 trên WSL2: chưa cài cargo, không có GNOME Shell. Dùng để build được, không dùng để đánh giá.
-- Đã có sẵn `ubuntu-26.04.1-desktop-amd64.iso` trong Downloads. Chưa thấy VirtualBox hay VMware. WSL có `/dev/kvm`, nên có thể thử chạy máy ảo QEMU trong WSL (chưa thử).
+- Máy ảo QEMU/KVM chạy trong WSL2 bằng [`vm/run-vm.sh`](vm/run-vm.sh), đã khởi động ISO 26.04.1 vào desktop GNOME ở 1280x800 (2026-12-22). Chưa cài hệ điều hành lên đĩa ảo. `vm/shot.py` chụp màn hình máy ảo.
 - Máy ảo đủ để thử hành vi. Độ trễ cần đo trên máy thật hoặc khởi động từ USB.
 
 ## Trước khi phát hành
