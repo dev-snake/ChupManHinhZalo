@@ -3,7 +3,7 @@ title: "SnapVN trên Ubuntu GNOME — thiết kế kỹ thuật epic"
 template: arch-epic
 label: "Epic Technical Design"
 version: 1.1.0
-status: draft
+status: final
 created: "2026-12-22"
 updated: "2026-12-22"
 sources:

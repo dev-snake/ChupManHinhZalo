@@ -14,7 +14,6 @@ references = ["research — _bmad-output/research-snapvn-linux/research-snapvn-l
 after = []
 hitl = true
 risk = "high"
-unknown = "Dùng công nghệ giao diện nào trên Linux và dùng chung mã nào với bản Windows (chốt trong arch-epic với Winston)?"
 refine = true
 
 [[entry]]
