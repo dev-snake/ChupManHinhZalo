@@ -1,6 +1,5 @@
 ---
 title: 'Story 1 — các ca kiểm trên máy thật Ubuntu 26.04'
-ticket: '1'
 created: '2026-12-22'
 status: chưa chạy
 ---

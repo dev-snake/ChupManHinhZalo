@@ -3,7 +3,7 @@ title: 'S1 — Chụp vùng và Copy trên GNOME (SnapVN Linux)'
 type: feature
 ticket: '1'
 created: '2026-12-22'
-status: in-review
+status: built
 baseline_revision: '46f9960566b05c38b8c70c0fb022bf101f175b85'
 route: full
 route_source: auto
@@ -73,7 +73,7 @@ context:
 - [x] `snapvn-linux/src/{overlay,paint,output}.rs` -- chọn vùng, vẽ, cắt ảnh, clipboard
 - [x] `snapvn-linux/src/{tray,shortcut,setup}.rs` -- Khay, phím, Cửa sổ Thiết lập
 - [x] `snapvn-linux/src/*` -- `--features fault` (`SNAPVN_FAULT=slow,shot,cast,clip`, phím F), `--features timing`
-- [ ] `_bmad-output/epic-snapvn-linux/tickets/s1-results.md`, `s1-may-that.md` -- bằng chứng từng ca VM; hướng dẫn cho máy thật
+- [x] `_bmad-output/epic-snapvn-linux/tickets/s1-results.md`, `s1-may-that.md` -- bằng chứng từng ca VM; hướng dẫn cho máy thật
 
 **Acceptance Criteria:**
 - REQ-123 (OKR-2): WHILE chờ, tổng PSS shall tối đa 100 MB (nghiệm thu trên máy thật).
@@ -89,10 +89,33 @@ context:
 - `ListShortcuts` trả rỗng trước khi gắn phím. `shortcut` đọc danh sách ứng dụng đã có phím trong GSettings `org.gnome.settings-daemon.global-shortcuts` để không mở hộp hỏi lúc khởi động.
 - Mỗi cạnh viền và Kính lúp là một nút vẽ riêng; hai ảnh lớn được dựng một lần.
 - REQ-103: Settings của GNOME 50 không có công tắc chụp màn hình cho ứng dụng ngoài sandbox. Chữ vẫn theo quyết định đã duyệt, chờ chủ dự án chọn lại.
+- Chụp nóng mà chưa có `Baseline` hợp cỡ màn hình (lần chụp nguội trước không kịp có khung ScreenCast, hoặc chụp ngay sau một lần lỗi) thì đợi hết 5,5 giây rồi mới chụp. Không vá được mà chụp ngay thì biểu tượng cam lọt vào ảnh (REQ-109).
+- Yêu cầu portal không hỏi người dùng có hạn chờ (`CreateSession`, `SelectSources` 3 s, gắn lại phím 5 s); cổng portal chết giữa chừng thì mọi yêu cầu đang đợi báo lỗi ngay.
+- Gắn lại phím thử 5 lần trong khoảng 14 s. Hỏng hết thì thông báo, và gắn lại khi phần GNOME của cổng có chủ mới.
 
 ## Plan Change Log
 
 ## Review Triage Log
+
+Vòng 1, lăng kính `quick`, 13 phát hiện. Các mục "patch" được sửa thẳng trong phiên đã viết mã, không dựng lại từ kế hoạch.
+
+| # | Chỗ | Mức | Đã kiểm | Xử lý |
+| --- | --- | --- | --- | --- |
+| 1 | `cast.rs`, `CreateSession` và `SelectSources` không có hạn chờ | high | Đúng: cổng chết hoặc treo thì `busy` giữ mãi, phím và `Chụp ngay` bị bỏ qua tới khi mở lại ứng dụng | patch: hạn chờ 3 s, báo lỗi khi cổng mất chủ. Thử treo và giết cổng giữa lần chụp |
+| 2 | `shortcut.rs`, `rebind` không có hạn chờ | medium | Đúng: vòng gắn lại đứng ở lần thử đầu, các biến động sau chỉ đặt cờ | patch: 3 s và 5 s khi chắc chắn GNOME không hỏi |
+| 3 | `app.rs`, hết lượt gắn lại phím thì im lặng | medium | Đúng: phím mất mà không có thông báo, phần GNOME sống lại cũng bị bỏ qua | patch: thông báo, gắn lại khi có chủ mới. Thử bằng cách khoá dịch vụ 16 s |
+| 4 | `app.rs`, cổng sập khi chưa thiết lập xong | medium | Đúng: không đăng ký lại app id, dòng Phím chụp vẫn ghi `Đã cấp` | patch: luôn đăng ký lại, gắn lại phím nếu GNOME đã nhớ, vẽ lại cửa sổ |
+| 5 | `capture.rs`, chụp nóng khi chưa có `Baseline` | high | Đúng: biểu tượng cam lọt vào ảnh, trái REQ-109 | patch: đợi nguội rồi chụp; chỉ tính là nóng khi `Start` đã thành công |
+| 6 | `setup.rs`, đóng cửa sổ sớm thì bỏ qua 5,5 s chờ | medium | Đúng: mở lại cửa sổ là xong thiết lập ngay | patch: trạng thái đang xin quyền thuộc về ứng dụng, không thuộc cửa sổ |
+| 7 | `cast.rs`, `Start` trả mã 1 thì giữ mã khôi phục đã dùng | medium | Đúng: lần chụp sau lại gặp hộp hỏi giữa lúc chụp | patch: coi như GNOME hỏi lại quyền, lần sau mở Thiết lập |
+| 8 | `capture.rs`, không so cỡ ảnh với màn hình khi ảnh sạch đến trước | medium | Đúng: REQ-86 tính cả trường hợp khác cỡ; hai màn hình thì ảnh bị ép méo | patch: so với cỡ màn hình, lệch quá một px logic là lỗi |
+| 9 | `app.rs`, `Thoát` khi còn yêu cầu portal | medium | Đúng: hộp hỏi còn lại trên màn hình, phím nhấn lúc đang thoát mở lần chụp mới | patch: bỏ lệnh mới, đóng yêu cầu đang hỏi, đợi tối đa 6 s |
+| 10 | `app.rs`, mã kích hoạt mất khi mở Thiết lập | low | Đúng: cửa sổ có thể mở phía sau. Sửa chỉ là chuyển tiếp một tham số | patch |
+| 11 | `text.rs`, câu chỉ đường của REQ-103 | medium | Đúng: GNOME 50 không có công tắc đó, người bấm Deny bị kẹt | intent_gap: chữ do chủ dự án duyệt. Giữ nguyên mã, chờ quyết định |
+| 12 | `timing.rs`, hẹn giờ ghi cắt dòng của lần chụp sau | low | Đúng, chỉ ở bản đo. Sửa bằng một phép so | patch |
+| 13 | Các ca "Thật" chưa chạy | high | Đúng: story chưa nghiệm thu được | Không phải lỗi mã: hướng dẫn đã sẵn, chờ chủ dự án |
+
+Kiểm lại phần sửa lộ thêm một lỗi, đã sửa: thoát giữa lúc thiết lập rồi mở lại thì phím GNOME đã nhớ không được gắn (`app.rs`, mức `medium`).
 
 ## Design Notes
 
