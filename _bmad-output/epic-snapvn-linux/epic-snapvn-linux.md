@@ -4,7 +4,7 @@ title: "SnapVN trên Ubuntu GNOME"
 okrs: [OKR-1, OKR-2, OKR-3]
 invariants: [INV-1, INV-2, INV-3, INV-4, INV-5, INV-6, INV-7]
 sources: [_bmad-output/research-snapvn-linux/research-snapvn-linux.md, _bmad-output/epic-chup-man-hinh/epic-chup-man-hinh.md, _bmad-output/epic-chup-man-hinh/prd-epic-chup-man-hinh/prd-epic-chup-man-hinh.md]
-companions: [_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md, _bmad-output/research-zalo-screenshot-tool/okr1-checklist.md]
+companions: [_bmad-output/epic-snapvn-linux/arch-epic-snapvn-linux/arch-epic-snapvn-linux.md, _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md, _bmad-output/research-zalo-screenshot-tool/okr1-checklist.md]
 after: []
 refined: true
 risk: high
