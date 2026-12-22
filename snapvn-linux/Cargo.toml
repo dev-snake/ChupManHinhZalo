@@ -1,0 +1,28 @@
+[package]
+name = "snapvn-linux"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+description = "SnapVN — công cụ chụp màn hình cho Ubuntu GNOME"
+publish = false
+license = "MIT"
+
+[[bin]]
+name = "snapvn"
+path = "src/main.rs"
+
+[features]
+timing = []
+fault = []
+
+[dependencies]
+gtk4 = { version = "=0.11.5", features = ["v4_14"] }
+pipewire = "=0.10.1"
+snapvn-core = { path = "../snapvn-core" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = true

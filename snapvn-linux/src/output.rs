@@ -1,0 +1,113 @@
+//! Ảnh kết quả: cắt, nén PNG, đặt vào clipboard (REQ-67, REQ-69, REQ-70, REQ-111).
+
+use crate::fault;
+use gtk4::prelude::*;
+use gtk4::{gdk, glib};
+use snapvn_core::geom::Rect;
+
+/// Ảnh RGB 24 bit liền dòng.
+pub struct Image {
+    pub rgb: Vec<u8>,
+    pub w: u32,
+    pub h: u32,
+}
+
+/// Cắt `r` khỏi ảnh BGRx rộng `w` điểm. `r` phải nằm trong ảnh.
+pub fn crop(bgrx: &[u8], w: u32, r: &Rect) -> Image {
+    let mut rgb = Vec::with_capacity((r.width() * r.height() * 3) as usize);
+    for y in r.t..=r.b {
+        let start = (y as usize * w as usize + r.l as usize) * 4;
+        for p in bgrx[start..start + r.width() as usize * 4].chunks_exact(4) {
+            rgb.extend_from_slice(&[p[2], p[1], p[0]]);
+        }
+    }
+    Image {
+        rgb,
+        w: r.width(),
+        h: r.height(),
+    }
+}
+
+/// PNG 24 bit có ghi dpi (AD-19).
+///
+/// Dùng bộ ghi PNG của GTK: từ Ubuntu 26.04, gdk-pixbuf giao việc nén cho tiến trình glycin và bỏ
+/// dpi. GTK không ghi dpi, nên khối `pHYs` được chèn thêm ngay sau `IHDR`.
+pub fn png(img: Image, dpi: u32) -> Vec<u8> {
+    let tex = gdk::MemoryTexture::new(
+        img.w as i32,
+        img.h as i32,
+        gdk::MemoryFormat::R8g8b8,
+        &glib::Bytes::from_owned(img.rgb),
+        img.w as usize * 3,
+    );
+    let png = tex.save_to_png_bytes();
+    let (head, rest) = png.split_at(IHDR_END);
+    [head, &phys(dpi), rest].concat()
+}
+
+/// Chữ ký 8 byte, rồi khối IHDR 25 byte.
+const IHDR_END: usize = 33;
+
+fn phys(dpi: u32) -> Vec<u8> {
+    let per_metre = (dpi as f64 / 0.0254).round() as u32;
+    let mut body = b"pHYs".to_vec();
+    body.extend(per_metre.to_be_bytes());
+    body.extend(per_metre.to_be_bytes());
+    body.push(1); // đơn vị: mét
+    let crc = !body.iter().fold(!0u32, |c, b| {
+        (0..8).fold(c ^ *b as u32, |c, _| {
+            (c >> 1) ^ (0xEDB8_8320 & (c & 1).wrapping_neg())
+        })
+    });
+    [&9u32.to_be_bytes()[..], &body, &crc.to_be_bytes()].concat()
+}
+
+pub fn to_clipboard(cb: &gdk::Clipboard, png: Vec<u8>) -> Result<(), String> {
+    if fault::on("clip") {
+        return Err("lỗi giả lập".into());
+    }
+    let provider = gdk::ContentProvider::for_bytes("image/png", &glib::Bytes::from_owned(png));
+    cb.set_content(Some(&provider)).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crop_keeps_both_edges_and_swaps_channels() {
+        let px: Vec<u8> = (0..4 * 3).flat_map(|i| [i, 100 + i, 200 + i, 0]).collect();
+        let r = Rect {
+            l: 1,
+            t: 1,
+            r: 2,
+            b: 2,
+        };
+        let i = crop(&px, 4, &r);
+        assert_eq!((i.w, i.h), (2, 2));
+        assert_eq!(i.rgb, [205, 105, 5, 206, 106, 6, 209, 109, 9, 210, 110, 10]);
+    }
+
+    #[test]
+    fn png_has_size_dpi_and_24_bits() {
+        let img = Image {
+            rgb: vec![7; 5 * 2 * 3],
+            w: 5,
+            h: 2,
+        };
+        let b = png(img, 144);
+        assert_eq!(&b[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(&b[16..26], [0, 0, 0, 5, 0, 0, 0, 2, 8, 2]); // 8 bit, RGB
+        assert_eq!(&b[37..41], b"pHYs");
+        assert_eq!(&b[41..50], [0, 0, 0x16, 0x25, 0, 0, 0x16, 0x25, 1]); // 5669 điểm mỗi mét
+                                                                         // Bộ đọc kiểm CRC của từng khối.
+        let t = gdk::Texture::from_bytes(&glib::Bytes::from_owned(b)).unwrap();
+        assert_eq!((t.width(), t.height()), (5, 2));
+    }
+
+    #[test]
+    fn crc_matches_the_png_reference() {
+        // Khối pHYs của ảnh 96 dpi do libpng ghi.
+        assert_eq!(phys(96)[17..], [0x95, 0x2B, 0x0E, 0x1B]);
+    }
+}

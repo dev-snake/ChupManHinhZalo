@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SnapVN
+Comment=Chụp vùng màn hình
+Exec=@BIN@
+Icon=io.github.dev_snake.SnapVN
+Categories=Utility;Graphics;
+StartupNotify=false
