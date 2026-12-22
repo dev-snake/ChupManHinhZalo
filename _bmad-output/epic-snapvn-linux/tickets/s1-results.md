@@ -1,0 +1,70 @@
+---
+title: 'Story 1 — kết quả kiểm SnapVN Linux'
+ticket: '1'
+created: '2026-12-22'
+status: phần máy ảo và Windows đã chạy; phần máy thật CHƯA chạy
+---
+
+# Kết quả kiểm story 1
+
+**Chưa nghiệm thu được.** Mọi ca "Windows" và "VM" đã chạy và đạt, trừ REQ-103 đạt theo chữ nhưng câu chỉ dẫn dẫn tới chỗ không tồn tại. Các ca "Thật" (OKR-2, OKR-3, T-1, T-3 và phần máy thật của REQ-101, REQ-69, REQ-109) **chưa chạy**; làm theo [hướng dẫn](s1-may-that/huong-dan.md).
+
+Máy ảo: Ubuntu 26.04.1 live, GNOME Shell 50.1, 1920x1200, 150% nếu không ghi khác, dựng hình bằng CPU. Ảnh màn hình lấy từ QEMU, bên ngoài SnapVN, rồi so từng điểm ảnh.
+
+## Windows
+
+| Ca | Kết quả |
+| --- | --- |
+| AD-11, commit `9ec6b05` | clippy sạch trên hai crate; 12 + 9 = 21 kiểm thử đạt; build release được. Chụp thử một lần: kéo (1200,700) đến (1650,1000), Enter; clipboard 451x301, khớp từng điểm ảnh với màn hình |
+
+## Máy ảo
+
+| Ca | Kết quả | Bằng chứng |
+| --- | --- | --- |
+| REQ-101, 104 | Đạt. Ba quyền theo thứ tự; hộp GNOME điền sẵn `Ctrl+Alt+Z`; `state.toml` quyền 0600 | [phím](s1-evidence/01-hop-phim.jpg), [chụp](s1-evidence/03-hop-chup.jpg), [chia sẻ](s1-evidence/04-hop-chia-se.jpg) |
+| REQ-01, 05 | Đạt. Chạy lại không có cửa sổ, có biểu tượng Khay | |
+| REQ-02 | Đạt sau khi sửa. Lần đầu có 2 tiến trình vì bản mở sau không thoát | `pgrep -c -x snapvn` = 1 |
+| REQ-102 | Đạt. Xoá `restore_token`: Thiết lập mở, nêu "Chia sẻ màn hình" | [ảnh](s1-evidence/09-thieu-quyen.jpg) |
+| REQ-103 | **Đạt theo chữ, câu chỉ dẫn sai.** Xem bên dưới | [thông báo](s1-evidence/07-quyen-bi-tat.jpg), [Settings](s1-evidence/08-settings-khong-co-muc-chup.jpg) |
+| REQ-105, 20 | Đạt. Cancel cho thông báo đúng câu; `Chụp ngay` vẫn mở Lớp phủ | [ảnh](s1-evidence/02-huy-phim.jpg) |
+| REQ-24, 26, 106 | Đạt. Phủ kín cả thanh trên và dock; 0 điểm lệch quá 1 so với ra = 0,5 x vào + 26 trên toàn màn hình (trừ Hộp gợi ý) | |
+| REQ-28 đến 31 | Đạt. Hộp x 651 đến 1269, y 32 đến 256, tức 619x225; 5 Mẹo khác nhau trong 8 lần mở; hiện 4,97 và 4,99 s | [ảnh](s1-evidence/10-keo-chon.png) |
+| REQ-33 đến 38 | Đạt. Kéo (500,400) đến (900,700): viền dày 2 px, nét 4 cách 2; 8 Tay nắm rộng 8 px, tâm trên viền; trong vùng 0 điểm lệch; Kính lúp 129 px, góc tại (916,556), phóng 4 lần đúng mọi điểm; nhãn cao 36 px, ghi `(900,700)` | [ảnh](s1-evidence/10-keo-chon.png) |
+| REQ-33, B2 | Đạt. Bấm rồi thả không đổi gì | |
+| REQ-39, 40 | Đạt. Kéo góc và cạnh đổi cỡ đúng; giữ Shift không dời | |
+| REQ-67, 69 đến 71 | Đạt ở 100% và 150%. Ảnh dán 451x301, khớp từng điểm ảnh; Lớp phủ đóng | |
+| REQ-107 | Đạt (`slow`). Vùng chọn giữ nguyên khi thay ảnh | |
+| REQ-108 | Đạt (`slow`). Enter sớm: Lớp phủ đợi, rồi clipboard có ảnh sạch, khớp từng điểm ảnh | |
+| REQ-109, hai lần cách 2 s | Đạt. Vùng 1920x61 phủ thanh trên, cả hai ảnh khớp từng điểm ảnh với màn hình lúc sạch, trong khi biểu tượng cam đang hiện | [màn hình lúc chụp lại](s1-evidence/11-thanh-tren-luc-chup.png), [ảnh dán](s1-evidence/12-anh-dan-lan-2.png) |
+| REQ-109, các khoảng cách khác | Đạt ở 2; 3; 4; 4,4; 4,7; 4,9; 5,05; 5,2; 5,35 s. Đồng hồ nhảy phút không bị vá nhầm | |
+| REQ-109, video | Đạt. Chụp lại sau 1,9 s: 0 trên 1.101 dòng bị vá nhầm. "Video" là cửa sổ toàn màn hình tự vẽ, mỗi dòng một màu, không phải trình phát video thật | |
+| REQ-110 | Đạt. 10 lần, 5 lần ESC sớm: Pictures giống hệt | |
+| REQ-32, 82 | Đạt. ESC: màn hình gốc hiện lại sau 73 đến 113 ms; Alt+Tab đóng Lớp phủ | |
+| REQ-81 | Đạt. Nhấn phím khi đang mở không đổi gì | |
+| REQ-07 đến 09 | Đạt. `Chụp ngay` ba lần, ảnh không dính menu; `Thoát`: 0 tiến trình, hết biểu tượng | |
+| REQ-83 | Đạt (phím F). Lớp phủ đóng, tiến trình sống, lần sau chụp được | |
+| REQ-86, 111 | Đạt (`shot`, `clip`) | [hai thông báo](s1-evidence/13-thong-bao-loi.png) |
+| AD-13 | Đạt (`cast`). Mở và chép bằng ảnh Screenshot, khớp từng điểm ảnh | |
+| AD-15 | Đạt sau khi sửa. SEGV, đợi 3 s, phím chụp được. Cổng ghi core khoảng 2,1 s mới chết; SnapVN gắn lại phím sau đó 117 ms | |
+| REQ-80 | Đạt. PSS 31 MB sau lần chụp đầu, 15 MB sau thêm 10 lần | |
+| INV-1, 3, 5 | Đạt. Không có Zalo; `ss -tunap` không có socket nào của snapvn | |
+
+### Số tham khảo, không dùng để nghiệm thu
+
+| Đo | Kết quả trong máy ảo |
+| --- | --- |
+| Chụp nguội, từ phím tới lúc lên màn hình, 6 lần | trung vị 201 ms, lớn nhất 287 ms |
+| Chụp nguội, từ tín hiệu tới lúc lên màn hình, 9 lần | trung vị 200 ms, lớn nhất 232 ms |
+| Vùng `R` | không rỗng ở mọi lần chụp nguội có khung ScreenCast tới trước |
+| Kéo chọn 5 giây | trung vị 16,7 ms mỗi khung, lớn nhất 37,5 ms |
+
+## Việc cần chủ dự án quyết: REQ-103
+
+Câu đã duyệt là `Quyền chụp màn hình đang tắt. Bật lại trong Settings → Apps → SnapVN.` Trên GNOME 50, trang đó chỉ hiện công tắc chụp màn hình cho ứng dụng trong sandbox. SnapVN cài bằng `.deb` nên không có công tắc nào, và Privacy & Security cũng không có. Ai lỡ bấm Deny một lần sẽ bị kẹt: bấm `Cấp quyền` lại thì GNOME từ chối ngay, không hỏi.
+
+Đã thử một cách khác trong máy ảo: xoá bản ghi từ chối của riêng SnapVN trong PermissionStore, rồi bấm `Cấp quyền`. GNOME hỏi lại người dùng như lần đầu. Cách này chưa đưa vào mã.
+
+## Câu hỏi của thiết kế
+
+- **T-2 (một lần mở mất 707 ms):** chưa có câu trả lời chắc chắn. Một lần chậm duy nhất trong máy ảo là lần chụp đầu ngay sau Thiết lập, từ Khay: 650 ms, trong đó `Start` đến tận 475 ms vì cổng trả lời chậm hai lời gọi trước nó, không phải do nạp PipeWire. Không lặp lại ở các lần sau. PipeWire đã được nạp sẵn lúc khởi động. `do.py xem` in từng mốc của các lần quá 300 ms, để trả lời trên máy thật.
+- **T-1, T-3:** chờ máy thật.

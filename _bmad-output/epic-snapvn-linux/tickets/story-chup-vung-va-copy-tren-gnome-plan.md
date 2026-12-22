@@ -3,14 +3,14 @@ title: 'S1 — Chụp vùng và Copy trên GNOME (SnapVN Linux)'
 type: feature
 ticket: '1'
 created: '2026-12-22'
-status: in-progress
+status: in-review
 baseline_revision: '46f9960566b05c38b8c70c0fb022bf101f175b85'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/epic-snapvn-linux/tickets/story-chup-vung-va-copy-tren-gnome.md
@@ -67,12 +67,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `snapvn-core/`, `snapvn/`, `AGENTS.md` -- tách crate, thêm lệnh kiểm tra -- AD-11, commit đầu
-- [ ] `snapvn-linux/{Cargo.toml,data/,install-dev.sh}`, `src/{main,app,state,portal}.rs` -- khung, app id, một bản chạy, tệp trạng thái, yêu cầu portal có hạn chờ
-- [ ] `snapvn-linux/src/{capture,cast,patch}.rs` -- hai đường chụp, khung PipeWire, vá -- `patch` là hàm thuần, có kiểm thử
-- [ ] `snapvn-linux/src/{overlay,paint,output}.rs` -- chọn vùng, vẽ, cắt ảnh, clipboard
-- [ ] `snapvn-linux/src/{tray,shortcut,setup}.rs` -- Khay, phím, Cửa sổ Thiết lập
-- [ ] `snapvn-linux/src/*` -- `--features fault` (`SNAPVN_FAULT=slow,shot,cast,clip`, phím F), `--features timing`
+- [x] `snapvn-core/`, `snapvn/`, `AGENTS.md` -- tách crate, thêm lệnh kiểm tra -- AD-11, commit đầu
+- [x] `snapvn-linux/{Cargo.toml,data/,install-dev.sh}`, `src/{main,app,state,portal}.rs` -- khung, app id, một bản chạy, tệp trạng thái, yêu cầu portal có hạn chờ
+- [x] `snapvn-linux/src/{capture,cast,patch}.rs` -- hai đường chụp, khung PipeWire, vá -- `patch` là hàm thuần, có kiểm thử
+- [x] `snapvn-linux/src/{overlay,paint,output}.rs` -- chọn vùng, vẽ, cắt ảnh, clipboard
+- [x] `snapvn-linux/src/{tray,shortcut,setup}.rs` -- Khay, phím, Cửa sổ Thiết lập
+- [x] `snapvn-linux/src/*` -- `--features fault` (`SNAPVN_FAULT=slow,shot,cast,clip`, phím F), `--features timing`
 - [ ] `_bmad-output/epic-snapvn-linux/tickets/s1-results.md`, `s1-may-that.md` -- bằng chứng từng ca VM; hướng dẫn cho máy thật
 
 **Acceptance Criteria:**
@@ -82,6 +82,13 @@ context:
 - AD-15: WHEN cổng GNOME khởi động lại, Phím chụp shall chạy lại mà không mở lại Ứng dụng.
 
 ## Implementation Notes
+
+- Làm trực tiếp trong phiên này, không giao subagent viết mã.
+- `gdk-pixbuf` của Ubuntu 26.04 giao việc nén PNG cho tiến trình `glycin` và bỏ dpi. `output` dùng bộ ghi PNG của GTK và tự chèn khối `pHYs`. Khác chữ của AD-19, giữ đúng yêu cầu 24 bit và dpi.
+- Không gửi `types` và `cursor_mode` cho ScreenCast, vì trùng mặc định. Nhờ vậy ScreenCast vẫn chạy sau khi cổng GNOME khởi động lại; bản thử Python thì hỏng tới lần đăng nhập sau.
+- `ListShortcuts` trả rỗng trước khi gắn phím. `shortcut` đọc danh sách ứng dụng đã có phím trong GSettings `org.gnome.settings-daemon.global-shortcuts` để không mở hộp hỏi lúc khởi động.
+- Mỗi cạnh viền và Kính lúp là một nút vẽ riêng; hai ảnh lớn được dựng một lần.
+- REQ-103: Settings của GNOME 50 không có công tắc chụp màn hình cho ứng dụng ngoài sandbox. Chữ vẫn theo quyết định đã duyệt, chờ chủ dự án chọn lại.
 
 ## Plan Change Log
 
