@@ -213,6 +213,9 @@ impl Shortcut {
         if let Some(s) = self.session.take() {
             self.portal.close_session(&s);
         }
+        if self.trigger.take().is_some() {
+            (self.on_change)();
+        }
     }
 
     pub fn bound(&self) -> bool {
@@ -245,12 +248,6 @@ impl Shortcut {
             self.trigger.replace(key);
             (self.on_change)();
         }
-    }
-
-    /// GNOME còn nhớ phím của SnapVN thì đổi phải làm trong Cài đặt của GNOME, vì portal bản 1
-    /// không mở được hộp đổi phím. Không còn thì gắn lại sẽ hiện hộp hỏi.
-    pub fn needs_prompt() -> bool {
-        Self::known() == Some(false)
     }
 }
 

@@ -210,10 +210,15 @@ impl App {
         task::spawn(|| {}, async move { me.shortcut.list().await });
     }
 
-    /// REQ-112: GNOME còn giữ mục phím thì mở trang SnapVN trong Cài đặt của GNOME, không thì xin
-    /// phím để GNOME hiện hộp hỏi.
+    /// REQ-112: đang có phím thì mở trang SnapVN trong Cài đặt của GNOME, vì portal bản 1 không mở
+    /// được hộp đổi phím. Chưa có thì xin phím: GNOME hỏi, hoặc gắn lại phím nó còn nhớ.
     pub fn change_key(self: &Rc<Self>) {
-        if !Shortcut::needs_prompt() {
+        // AD-17: chưa thiết lập xong thì việc gắn phím thuộc Cửa sổ Thiết lập.
+        if !self.state.borrow().setup_done {
+            self.send(Cmd::OpenSetup(None), None);
+            return;
+        }
+        if self.shortcut.trigger().is_some() {
             if let Err(e) = open_gnome_settings() {
                 eprintln!("snapvn: không mở được Cài đặt của GNOME: {e}");
                 if let Some(s) = self.settings.borrow().as_ref() {
@@ -222,7 +227,7 @@ impl App {
             }
             return;
         }
-        if self.asking.replace(true) {
+        if self.restoring.get() || self.asking.replace(true) {
             return;
         }
         let (me, crash) = (self.clone(), self.clone());
@@ -232,6 +237,7 @@ impl App {
             }
             me.asking.set(false);
             me.key_changed();
+            me.refresh_setup();
         });
         self.grant.replace(Some(task));
     }

@@ -39,6 +39,9 @@ fn quote(s: &str) -> String {
         if matches!(c, '"' | '`' | '$' | '\\') {
             q.push_str("\\\\"); // thoát hai lớp: trong chuỗi của tệp rồi trong ngoặc kép
         }
+        if c == '\\' {
+            q.push('\\'); // dấu gạch chéo ngược thành bốn
+        }
         if c == '%' {
             q.push('%');
         }
@@ -80,7 +83,10 @@ fn write(path: &Path, enabled: bool) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(path, entry(exe))
+    // Ghi dở (ổ đầy) thì bỏ tệp, kẻo công tắc vẫn đọc ra bật.
+    std::fs::write(path, entry(exe)).inspect_err(|_| {
+        let _ = std::fs::remove_file(path);
+    })
 }
 
 /// Phiên GNOME vừa chạy ứng dụng lúc đăng nhập (REQ-118). Công tắc của GNOME chép tệp `.desktop`
@@ -122,6 +128,7 @@ mod tests {
         assert!(e.contains("\nExec=\"/home/a b/50%%/snapvn\" --autostart\n"));
         assert!(e.contains("\nTryExec=/home/a b/50%/snapvn\n"));
         assert_eq!(quote("a$b"), "\"a\\\\$b\"");
+        assert_eq!(quote("a\\b"), "\"a\\\\\\\\b\"");
     }
 
     #[test]
