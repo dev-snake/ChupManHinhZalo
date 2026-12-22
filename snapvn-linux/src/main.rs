@@ -7,6 +7,7 @@ mod capture;
 mod cast;
 mod entry;
 mod fault;
+mod mem;
 mod output;
 mod overlay;
 mod paint;
@@ -26,5 +27,6 @@ pub const APP_ID: &str = "io.github.dev_snake.SnapVN";
 fn main() -> gtk4::glib::ExitCode {
     // Vẽ bằng CPU để giữ bộ nhớ dưới mốc OKR-2 (AD-10). Đặt trước khi có luồng nào khác.
     std::env::set_var("GSK_RENDERER", "cairo");
+    mem::init();
     app::run()
 }

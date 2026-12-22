@@ -4,7 +4,7 @@ use crate::board::{Act, Board, Drag};
 use crate::capture::Frozen;
 use crate::entry::Entry;
 use crate::output::{self, Image};
-use crate::{annot, paint, task, timing};
+use crate::{annot, mem, paint, task, timing};
 use gtk4::prelude::*;
 use gtk4::subclass::prelude::*;
 use gtk4::{cairo, gdk, gio, glib, graphene, gsk, pango, Snapshot};
@@ -68,6 +68,43 @@ fn surface(bgrx: Vec<u8>, w: u32, h: u32) -> Result<cairo::ImageSurface, String>
     .map_err(|e| e.to_string())
 }
 
+/// Ảnh kết quả: phần Ảnh đóng băng trong Vùng chọn cùng mọi Dấu vẽ (REQ-67, REQ-68).
+fn compose(
+    img: &cairo::ImageSurface,
+    r: &Rect,
+    marks: &[Mark],
+    ctx: &pango::Context,
+    dpi: u32,
+) -> Result<Image, String> {
+    let cut = |img: &cairo::ImageSurface, r: &Rect| {
+        pixels(img, |p| output::crop(p.px, p.w, r)).ok_or("không đọc được ảnh".to_string())
+    };
+    if marks.is_empty() {
+        return cut(img, r);
+    }
+    let (w, h) = (r.width() as i32, r.height() as i32);
+    let out = cairo::ImageSurface::create(cairo::Format::Rgb24, w, h).map_err(|e| e.to_string())?;
+    {
+        let draw = || {
+            let cr = cairo::Context::new(&out)?;
+            cr.translate(-r.l as f64, -r.t as f64);
+            cr.set_source_surface(img, 0.0, 0.0)?;
+            cr.source().set_filter(cairo::Filter::Nearest);
+            cr.paint()?;
+            annot::draw_all(&cr, ctx, marks.iter(), dpi);
+            cr.status()
+        };
+        draw().map_err(|e: cairo::Error| e.to_string())?;
+    }
+    let all = Rect {
+        l: 0,
+        t: 0,
+        r: w - 1,
+        b: h - 1,
+    };
+    cut(&out, &all)
+}
+
 impl View {
     fn set_image(&mut self, f: Frozen) -> Result<(), String> {
         let dark = surface(paint::dim(&f.bgrx), f.w, f.h)?;
@@ -120,33 +157,10 @@ impl View {
         cache.as_ref().and_then(|(_, n)| n.clone())
     }
 
-    /// Ảnh kết quả: phần Ảnh đóng băng trong Vùng chọn cùng mọi Dấu vẽ (REQ-67, REQ-68).
     fn compose(&self, ctx: &pango::Context) -> Result<Image, String> {
-        let r = self.board.rect().ok_or("chưa có Vùng chọn")?;
-        let cut = |img: &cairo::ImageSurface, r: &Rect| {
-            pixels(img, |p| output::crop(p.px, p.w, r)).ok_or("không đọc được ảnh".to_string())
-        };
-        if self.board.marks().is_empty() {
-            return cut(&self.img, &r);
-        }
-        let (w, h) = (r.width() as i32, r.height() as i32);
-        let out =
-            cairo::ImageSurface::create(cairo::Format::Rgb24, w, h).map_err(|e| e.to_string())?;
-        {
-            let cr = cairo::Context::new(&out).map_err(|e| e.to_string())?;
-            cr.translate(-r.l as f64, -r.t as f64);
-            let _ = cr.set_source_surface(&self.img, 0.0, 0.0);
-            cr.source().set_filter(cairo::Filter::Nearest);
-            let _ = cr.paint();
-            annot::draw_all(&cr, ctx, self.board.marks().iter(), self.board.dpi);
-        }
-        let all = Rect {
-            l: 0,
-            t: 0,
-            r: w - 1,
-            b: h - 1,
-        };
-        cut(&out, &all)
+        let b = &self.board;
+        let r = b.rect().ok_or("chưa có Vùng chọn")?;
+        compose(&self.img, &r, b.marks(), ctx, b.dpi)
     }
 }
 
@@ -408,13 +422,7 @@ impl Overlay {
         }
         me.win.destroy();
         // Trả bộ nhớ về hệ điều hành sau khi GTK dọn xong cửa sổ.
-        glib::timeout_add_local_once(Duration::from_millis(200), || {
-            extern "C" {
-                fn malloc_trim(pad: usize) -> i32;
-            }
-            // SAFETY: hàm của glibc, an toàn khi gọi ở bất kỳ luồng nào.
-            unsafe { malloc_trim(0) };
-        });
+        glib::timeout_add_local_once(Duration::from_millis(200), mem::trim);
     }
 }
 
@@ -894,5 +902,50 @@ impl Inner {
                 Err(e) => Outcome::Failed(say(&e), e),
             });
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Ảnh 60x60, mỗi điểm ảnh có màu theo toạ độ.
+    fn picture() -> cairo::ImageSurface {
+        let mut s = cairo::ImageSurface::create(cairo::Format::Rgb24, 60, 60).unwrap();
+        for (i, p) in s.data().unwrap().chunks_exact_mut(4).enumerate() {
+            p.copy_from_slice(&[(i % 60) as u8, (i / 60) as u8, 7, 0]);
+        }
+        s
+    }
+
+    #[test]
+    fn marks_land_at_their_screen_position_with_mosaic_below() {
+        let (img, ctx) = (picture(), pango::Context::new());
+        let r = Rect {
+            l: 10,
+            t: 20,
+            r: 49,
+            b: 49,
+        };
+        let line = Mark::Pen {
+            pts: vec![(16.0, 28.0), (40.0, 28.0)],
+            color: 0xFF0000,
+            w: 4.0,
+        };
+        let blur = Mark::Mosaic {
+            cells: vec![(2, 3, 0x010203)], // ô (16,24)-(24,32)
+        };
+        let out = compose(&img, &r, &[line, blur], &ctx, 144).unwrap();
+        assert_eq!((out.w, out.h), (40, 30));
+        let at = |x: usize, y: usize| {
+            let i = ((y - 20) * 40 + x - 10) * 3;
+            [out.rgb[i], out.rgb[i + 1], out.rgb[i + 2]]
+        };
+        assert_eq!(at(10, 20), [7, 20, 10]); // ảnh gốc
+        assert_eq!(at(49, 49), [7, 49, 49]);
+        assert_eq!(at(20, 25), [1, 2, 3]); // ô mờ
+        assert_eq!(at(20, 28), [255, 0, 0]); // nét vẽ nằm trên ô mờ
+        assert_eq!(at(30, 26), [255, 0, 0]); // nét dày 4 px: y từ 26 tới 29
+        assert_eq!(at(30, 25), [7, 25, 30]);
     }
 }
