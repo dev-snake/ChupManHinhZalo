@@ -1,0 +1,64 @@
+# SnapVN trên Ubuntu GNOME — thứ tự: S1, rồi S2 và S3, cuối cùng S4.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Chụp vùng và Copy trên GNOME"
+description = "Người chụp cấp quyền một lần, nhấn Phím chụp, kéo chọn, nhấn Enter và dán được ảnh sạch, kể cả khi chụp liên tiếp. Người thật chạy bản đo trên một máy Ubuntu 26.04."
+verify = "Trên máy thật Ubuntu 26.04: chụp và dán ba lần liên tiếp đúng kích thước, ảnh phủ thanh trên không có biểu tượng chia sẻ; ESC đóng ngay; 20 lần mở có trung vị ≤ 300 ms; bộ nhớ khi chờ ≤ 100 MB."
+covers = ["REQ-01", "REQ-02", "REQ-05", "REQ-07", "REQ-08", "REQ-09", "REQ-20", "REQ-24", "REQ-26", "REQ-28", "REQ-29", "REQ-30", "REQ-31", "REQ-32", "REQ-33", "REQ-34", "REQ-35", "REQ-36", "REQ-37", "REQ-38", "REQ-39", "REQ-40", "REQ-67", "REQ-69", "REQ-70", "REQ-71", "REQ-80", "REQ-81", "REQ-82", "REQ-83", "REQ-86", "REQ-101", "REQ-102", "REQ-103", "REQ-104", "REQ-105", "REQ-106", "REQ-107", "REQ-108", "REQ-109", "REQ-110", "REQ-111", "REQ-123", "REQ-124"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/research-snapvn-linux/research-snapvn-linux.md", "_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md", "_bmad-output/research-zalo-screenshot-tool/okr1-checklist.md"]
+references = ["research — _bmad-output/research-snapvn-linux/research-snapvn-linux.md", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#surfaces", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#state-patterns", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/mockups/snapvn-prototype.html"]
+after = []
+hitl = true
+risk = "high"
+unknown = "Dùng công nghệ giao diện nào trên Linux và dùng chung mã nào với bản Windows (chốt trong arch-epic với Winston)?"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Chú thích và Lưu trên GNOME"
+description = "Người chụp vẽ, viết chữ, làm mờ, hoàn tác rồi Lưu PNG hoặc Copy ảnh kèm Dấu vẽ, giống bản Windows."
+verify = "Vẽ đủ các công cụ, gõ chữ tiếng Việt có dấu, lưu PNG và mở ra đúng như đã chú thích; Cancel giữ nguyên Dấu vẽ; lỗi ghi tệp không đóng Lớp phủ."
+covers = ["REQ-41", "REQ-42", "REQ-43", "REQ-44", "REQ-46", "REQ-47", "REQ-48", "REQ-49", "REQ-50", "REQ-51", "REQ-52", "REQ-53", "REQ-54", "REQ-55", "REQ-56", "REQ-57", "REQ-58", "REQ-59", "REQ-60", "REQ-61", "REQ-62", "REQ-64", "REQ-65", "REQ-66", "REQ-68", "REQ-72", "REQ-73", "REQ-74", "REQ-76", "REQ-77", "REQ-78", "REQ-79", "REQ-84", "REQ-119", "REQ-120", "REQ-121"]
+invariants = ["INV-2", "INV-5", "INV-6"]
+context = ["_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md", "_bmad-output/research-zalo-screenshot-tool/okr1-checklist.md"]
+references = ["design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#component-patterns", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/mockups/snapvn-prototype.html"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Sống cùng Ubuntu"
+description = "Người chụp đổi Phím chụp, bật tự khởi động, và SnapVN chạy im lặng sau khi đăng nhập mà GNOME không hỏi lại quyền. Người thật đăng xuất rồi đăng nhập để kiểm."
+verify = "Đổi phím qua hộp của GNOME và chụp được ngay; bật công tắc, đăng xuất rồi đăng nhập, phím vẫn chụp được và không có hộp thoại nào; tắt công tắc thì lần sau không tự chạy."
+covers = ["REQ-03", "REQ-06", "REQ-10", "REQ-112", "REQ-113", "REQ-114", "REQ-115", "REQ-116", "REQ-117", "REQ-118"]
+invariants = ["INV-4"]
+context = ["_bmad-output/research-snapvn-linux/research-snapvn-linux.md", "_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md"]
+references = ["research — _bmad-output/research-snapvn-linux/research-snapvn-linux.md", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#key-flows", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#component-patterns"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Cài từ gói deb và đối chiếu bản Windows"
+description = "Người dùng cài SnapVN từ một gói .deb trên Ubuntu 26.04 sạch, và chủ dự án duyệt danh sách kiểm OKR-1 cạnh ảnh chuẩn bản Windows. Đăng gói công khai chỉ sau khi chốt OQ-5."
+verify = "Cài và gỡ gói trên máy Ubuntu 26.04 sạch; mọi mục danh sách kiểm lệch tối đa 1 px, trừ nét chữ; OKR-2 và OKR-3 đo lại trên bản cài từ gói vẫn đạt."
+covers = ["REQ-122", "REQ-125", "REQ-126"]
+okrs = ["OKR-1"]
+invariants = ["INV-2", "INV-7"]
+context = ["_bmad-output/research-zalo-screenshot-tool/okr1-checklist.md", "_bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md"]
+references = ["research — _bmad-output/research-zalo-screenshot-tool/okr1-checklist.md", "design — _bmad-output/epic-chup-man-hinh/ux-epic-snapvn/EXPERIENCE.md#component-patterns"]
+after = [2, 3]
+hitl = true
+risk = "medium"
+refine = true
