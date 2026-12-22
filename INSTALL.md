@@ -1,33 +1,44 @@
-# Cài đặt và chạy thử SnapVN
-
-Chưa có bản đăng công khai để tải về: dự án chưa chốt câu hỏi sở hữu trí tuệ (OQ-5), nên gói cài chỉ dùng trên máy của chủ dự án. Bạn dựng gói từ mã nguồn rồi chép sang máy cần thử.
-
-| Hệ điều hành | Tệp cài | Dựng bằng |
-| --- | --- | --- |
-| Windows 11 x64 | `windows/target/snapvn-0.1.0-windows-x64.zip` | `windows/package.ps1` |
-| Ubuntu 26.04 GNOME Wayland | `linux/target/snapvn_0.1.0_amd64.deb` | `linux/build-deb.sh` |
+# Cài đặt SnapVN
 
 ## Windows 11
 
-### Dựng gói
+**[⬇ Tải snapvn.exe](https://github.com/dev-snake/ChupManHinhZalo/releases/latest/download/snapvn.exe)** rồi bấm đúp để chạy. Không cần cài đặt.
 
-Cần Git, Rust stable MSVC (cài từ https://rustup.rs, kèm Visual Studio Build Tools) và PowerShell.
+Windows hiện "Windows protected your PC" (tệp chưa ký số) thì bấm **More info** → **Run anyway**. Biểu tượng SnapVN nằm ở khay hệ thống, góc phải dưới; nhấn `Ctrl+Alt+Z` để chụp.
 
-```powershell
-git clone https://github.com/dev-snake/ChupManHinhZalo.git
+## Ubuntu 26.04
+
+Mở Terminal (`Ctrl+Alt+T`), dán lệnh này rồi Enter:
+
+```bash
+wget -O /tmp/snapvn.deb https://github.com/dev-snake/ChupManHinhZalo/releases/latest/download/snapvn_amd64.deb && sudo apt install -y /tmp/snapvn.deb
 ```
 
-```powershell
-powershell -ExecutionPolicy Bypass -File ChupManHinhZalo\windows\package.ps1
+Sau đó mở **SnapVN** từ danh sách ứng dụng. Lần đầu GNOME hỏi ba quyền: bấm **Add**, **Allow**, rồi giữ dấu **Remember this selection** và bấm **Share**. Bấm **Xong**, rồi nhấn `Ctrl+Alt+Z` để chụp.
+
+Cần GNOME phiên Wayland (mặc định của Ubuntu), một màn hình. Bản Ubuntu còn mới, chưa được kiểm trên nhiều máy thật.
+
+## Cập nhật
+
+Windows: thoát SnapVN từ khay, tải `snapvn.exe` mới chép đè. Ubuntu: chạy lại đúng lệnh cài ở trên, rồi thoát SnapVN và mở lại.
+
+## Gỡ cài đặt
+
+**Windows:** mở **Cài đặt…** từ khay, tắt **Khởi động cùng Windows**, thoát SnapVN, rồi xoá `snapvn.exe` và thư mục `%APPDATA%\SnapVN`.
+
+**Ubuntu:** tắt **Khởi động cùng máy**, thoát SnapVN, rồi:
+
+```bash
+sudo apt remove -y snapvn && rm -rf ~/.local/state/snapvn
 ```
 
-### Cài và chạy
+## Khi gặp lỗi
 
-1. Giải nén tệp zip vào một thư mục cố định, ví dụ `C:\Tools\SnapVN`. Công tắc khởi động cùng Windows nhớ đường dẫn này, chuyển tệp đi thì phải bật lại.
-2. Chạy `snapvn.exe`. Tệp chưa ký số nên Windows có thể hiện SmartScreen: chọn **More info** rồi **Run anyway**.
-3. Biểu tượng SnapVN hiện ở khay hệ thống (có thể nằm trong mũi tên ẩn).
+Ghi lại hệ điều hành, việc vừa bấm, điều thấy trên màn hình, kèm ảnh chụp bằng điện thoại nếu SnapVN không chụp được. Trên Ubuntu, chạy `snapvn` từ Terminal để xem dòng báo lỗi.
 
-### Thử
+## Danh sách chạy thử
+
+### Windows
 
 - [ ] `Ctrl+Alt+Z` mở lớp phủ; kéo chọn vùng; `Enter`; dán vào Paint đúng vùng đã chọn.
 - [ ] Vẽ mũi tên, hình, chữ tiếng Việt, làm mờ; `Ctrl+Z` hoàn tác.
@@ -36,49 +47,7 @@ powershell -ExecutionPolicy Bypass -File ChupManHinhZalo\windows\package.ps1
 - [ ] Bật khởi động cùng Windows, đăng xuất, đăng nhập: SnapVN chạy im lặng.
 - [ ] Khay → **Thoát SnapVN**: biểu tượng biến mất.
 
-### Gỡ
-
-Tắt **Khởi động cùng Windows** trong Cài đặt, thoát SnapVN, rồi xoá thư mục đã giải nén và `%APPDATA%\SnapVN`.
-
-## Ubuntu 26.04
-
-Yêu cầu: GNOME phiên Wayland (phiên mặc định), một màn hình. Kiểm máy:
-
-```bash
-lsb_release -ds; echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE
-```
-
-Kết quả cần là Ubuntu 26.04, `ubuntu:GNOME`, `wayland`.
-
-### Dựng gói (ngay trên máy Ubuntu)
-
-```bash
-sudo apt install git cargo libgtk-4-dev libpipewire-0.3-dev clang pkg-config
-git clone https://github.com/dev-snake/ChupManHinhZalo.git
-cd ChupManHinhZalo
-bash linux/build-deb.sh
-```
-
-### Cài
-
-Đã từng cài tạm bằng `install-dev.sh` thì gỡ trước, kẻo bản cũ che bản mới: `bash linux/install-dev.sh --remove`.
-
-```bash
-sudo apt install ./linux/target/snapvn_0.1.0_amd64.deb
-```
-
-Chép tệp `.deb` sang máy khác thì chạy `sudo apt install ./snapvn_0.1.0_amd64.deb` ở thư mục chứa tệp.
-
-### Thiết lập lần đầu
-
-Mở **SnapVN** từ danh sách ứng dụng.
-
-1. Hộp phím tắt: bấm **Add** (điền sẵn `Ctrl+Alt+Z`).
-2. Hộp chụp màn hình: bấm **Allow**.
-3. Hộp chia sẻ màn hình: giữ dấu **Remember this selection**, chọn màn hình, bấm **Share**.
-4. Đợi nút **Xong** sáng rồi bấm.
-
-### Thử
+### Ubuntu
 
 - [ ] `Ctrl+Alt+Z` mở lớp phủ; kéo chọn vùng; `Enter`; dán đúng vùng đã chọn, nét như màn hình.
 - [ ] Vẽ mũi tên, hình, chữ tiếng Việt bằng bộ gõ, làm mờ; `Ctrl+Z` hoàn tác.
@@ -91,15 +60,20 @@ Mở **SnapVN** từ danh sách ứng dụng.
 
 Đo tốc độ (tối đa 300 ms) và bộ nhớ (tối đa 100 MB) làm theo [hướng dẫn đo](_bmad-output/epic-snapvn-linux/tickets/s1-may-that/huong-dan.md), phần 3 đến 5.
 
-### Gỡ
+## Build từ mã nguồn (cho người phát triển)
 
-Tắt **Khởi động cùng máy**, thoát SnapVN, rồi:
+Windows, cần Rust stable MSVC:
 
-```bash
-sudo apt remove snapvn
-rm -rf ~/.local/state/snapvn
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\package.ps1
 ```
 
-## Khi gặp lỗi
+Ubuntu 26.04:
 
-Ghi lại hệ điều hành, việc vừa bấm, điều thấy trên màn hình, kèm ảnh chụp bằng điện thoại nếu SnapVN không chụp được. Trên Ubuntu, chạy `snapvn` từ Terminal để xem dòng báo lỗi.
+```bash
+sudo apt install git cargo libgtk-4-dev libpipewire-0.3-dev clang pkg-config
+git clone https://github.com/dev-snake/ChupManHinhZalo.git
+cd ChupManHinhZalo && bash linux/build-deb.sh
+```
+
+Đã từng cài tạm bằng `install-dev.sh` thì gỡ trước, kẻo bản cũ che bản từ gói: `bash linux/install-dev.sh --remove`.

@@ -191,4 +191,4 @@ Người dùng Ubuntu cài SnapVN bằng một gói `.deb`, nhấn Phím chụp 
 - Assumption: OKR-3 đạt khi trung vị 20 lần ≤ 300 ms và không lần nào quá 500 ms.
 - Assumption: Nhãn công tắc là `Khởi động cùng máy`; bấm biểu tượng Khay mở menu theo cách của Ubuntu.
 - Decision: 2026-12-22 — REQ-112 đạt bằng cách mở trang SnapVN trong Cài đặt GNOME, vì portal phím tắt trên Ubuntu 26.04 không mở được hộp đổi phím (chủ dự án).
-- Parked: OQ-5 — chốt câu hỏi sở hữu trí tuệ trước khi đăng gói công khai (INV-7); không chặn S1 đến S4.
+- Decision: 2026-12-23 — Chốt OQ-5: đăng công khai `snapvn.exe` và gói `.deb` trên GitHub Releases; chủ dự án đã được báo rủi ro khiếu nại sở hữu trí tuệ do giao diện giống Zalo (chủ dự án). INV-7 thoả.

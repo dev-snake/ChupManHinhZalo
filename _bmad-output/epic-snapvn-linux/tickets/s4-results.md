@@ -14,6 +14,6 @@ Máy ảo: Ubuntu 26.04.1 live. Gói dựng bằng `linux/build-deb.sh`.
 | REQ-126 | Đạt. `apt remove` xong không còn tệp nào của gói |
 | REQ-122 (OKR-1) | Chưa làm: cần chủ dự án duyệt danh sách kiểm cạnh ảnh chuẩn |
 | OKR-2, OKR-3 trên bản cài từ gói, máy sạch | Chưa làm: cần máy thật |
-| INV-7 | Giữ: không đăng gói lên đâu |
+| INV-7 | Chủ dự án chốt OQ-5 ngày 2026-12-23, đăng trên GitHub Releases |
 
 Khác với kiến trúc: AD-20 ghi dùng `cargo deb`, nhưng công cụ đó chưa cài nên script dùng `dpkg-deb` có sẵn. Nội dung gói theo AD-20; danh sách phụ thuộc ghi tay theo thư viện tệp chạy cần, nên thêm thư viện mới thì phải sửa script. Trường `Maintainer` (arch T-5) đang dùng tên tài khoản GitHub `dev-snake` với địa chỉ noreply, chờ chủ dự án chốt.

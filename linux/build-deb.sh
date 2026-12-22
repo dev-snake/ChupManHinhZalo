@@ -6,6 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 id=io.github.dev_snake.SnapVN
 target=${CARGO_TARGET_DIR:-$here/target}
 ver=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
+# Tệp chạy không chứa đường dẫn thư mục của người dựng.
+export RUSTFLAGS="--remap-path-prefix=$HOME=~ --remap-path-prefix=$(dirname "$here")=."
 CARGO_TARGET_DIR=$target cargo build --release --manifest-path "$here/Cargo.toml"
 
 root=$(mktemp -d)
@@ -34,4 +36,5 @@ EOF
 mkdir -p "$here/target"
 out=$here/target/snapvn_${ver}_amd64.deb
 dpkg-deb --root-owner-group --build "$root" "$out" >/dev/null
+cp "$out" "$here/target/snapvn_amd64.deb"   # tên cố định cho link tải bản mới nhất
 echo "Đã tạo $out"

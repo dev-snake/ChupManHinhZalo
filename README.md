@@ -14,46 +14,29 @@ Công cụ chụp màn hình chạy nền, gọi bằng phím tắt. Chụp mộ
 | Windows 11 x64 | [`windows/`](windows) | Đủ chức năng. Windows 10 chưa được hỗ trợ |
 | Ubuntu 26.04, GNOME Wayland | [`linux/`](linux) | Đang phát triển: chụp, chú thích, lưu, Khay, Cài đặt và tự khởi động đã kiểm trong máy ảo, chưa kiểm trên máy thật |
 
-Chưa có bản đăng công khai để tải về. Cách dựng gói cài (`.zip` cho Windows, `.deb` cho Ubuntu), cài, chạy thử và gỡ: **[INSTALL.md](INSTALL.md)**.
-
 Không hỗ trợ: OCR, nhiều màn hình, giao diện ngoài tiếng Việt. Riêng Linux không hỗ trợ Ubuntu 24.04 trở về trước, KDE và desktop khác, phiên X11, Flatpak, Snap.
 
 ## Cài đặt
 
-### Windows
+### Windows 11
 
-Cần Rust stable với toolchain MSVC.
+**[⬇ Tải snapvn.exe](https://github.com/dev-snake/ChupManHinhZalo/releases/latest/download/snapvn.exe)** rồi bấm đúp để chạy. Không cần cài đặt.
 
-```powershell
-cargo build --release --manifest-path windows/Cargo.toml
-```
-
-Chạy `windows/target/release/snapvn.exe`. Ứng dụng chỉ là một tệp `.exe`; biểu tượng SnapVN hiện ở khay hệ thống.
+Windows hiện "Windows protected your PC" (tệp chưa ký số) thì bấm **More info** → **Run anyway**. Biểu tượng SnapVN nằm ở khay hệ thống, góc phải dưới; nhấn `Ctrl+Alt+Z` để chụp.
 
 ### Ubuntu 26.04
 
-Cài công cụ build từ kho Ubuntu:
+Mở Terminal (`Ctrl+Alt+T`), dán lệnh này rồi Enter:
 
 ```bash
-sudo apt install cargo libgtk-4-dev libpipewire-0.3-dev clang pkg-config
+wget -O /tmp/snapvn.deb https://github.com/dev-snake/ChupManHinhZalo/releases/latest/download/snapvn_amd64.deb && sudo apt install -y /tmp/snapvn.deb
 ```
 
-Build rồi cài cho người dùng hiện tại:
+Sau đó mở **SnapVN** từ danh sách ứng dụng. Lần đầu GNOME hỏi ba quyền: bấm **Add**, **Allow**, rồi giữ dấu **Remember this selection** và bấm **Share**. Bấm **Xong**, rồi nhấn `Ctrl+Alt+Z` để chụp.
 
-```bash
-cargo build --release --manifest-path linux/Cargo.toml
-bash linux/install-dev.sh
-```
+Cần GNOME phiên Wayland (mặc định của Ubuntu), một màn hình. Bản Ubuntu còn mới, chưa được kiểm trên nhiều máy thật.
 
-Script chép tệp chạy vào `~/.local/bin/snapvn` cùng tệp `.desktop` và biểu tượng. Đây là cách cài nhanh khi phát triển; để dùng thật thì dựng gói `.deb` theo [INSTALL.md](INSTALL.md). Gỡ bằng `bash linux/install-dev.sh --remove`. Nếu đặt `CARGO_TARGET_DIR`, truyền đường dẫn tệp chạy: `bash linux/install-dev.sh "$CARGO_TARGET_DIR/release/snapvn"`.
-
-Mở **SnapVN** từ danh sách ứng dụng. Lần đầu, cửa sổ **Thiết lập SnapVN** xin ba quyền của GNOME:
-
-1. Phím chụp: bấm **Add** ở hộp phím tắt (điền sẵn `Ctrl+Alt+Z`).
-2. Chụp màn hình: bấm **Allow**.
-3. Chia sẻ màn hình: giữ dấu **Remember this selection**, chọn màn hình, bấm **Share**.
-
-Sau mỗi lần chụp, GNOME hiện biểu tượng chia sẻ màu cam trên thanh trên vài giây; biểu tượng này không có trong ảnh.
+Gỡ cài đặt, cập nhật và build từ mã nguồn: xem [INSTALL.md](INSTALL.md).
 
 ## Sử dụng
 
