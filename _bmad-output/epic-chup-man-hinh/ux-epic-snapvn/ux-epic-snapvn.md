@@ -43,7 +43,7 @@ Xem [EXPERIENCE.md#state-patterns](EXPERIENCE.md#state-patterns). Mọi lỗi đ
 
 ## Component and visual deltas
 
-Thanh hành động có 4 ô: ✕ · Lưu · Copy · ✓. ✓ và Enter đều là Copy rồi thoát. Bảng công cụ có 6 ô, bỏ OCR. Icon Khay là ô vuông viền nét đứt, một màu. Cửa sổ Cài đặt là cửa sổ riêng. Xem [EXPERIENCE.md#component-patterns](EXPERIENCE.md#component-patterns).
+Thanh hành động có 4 ô: ✕ · Lưu · Copy · ✓. ✓ và Enter đều là Copy rồi thoát. Bảng công cụ có 6 ô, bỏ OCR. Icon Khay là khung chụp nét mỏng có dấu + ở góc trên phải, một màu. Cửa sổ Cài đặt là cửa sổ riêng. Xem [EXPERIENCE.md#component-patterns](EXPERIENCE.md#component-patterns).
 
 ## Microcopy and accessibility
 
@@ -63,5 +63,5 @@ Tooltip giữ nguyên chữ của Zalo. Riêng ✓ đổi thành `Copy và thoá
 
 | # | Câu hỏi | Ai quyết | Cần trước |
 |---|---|---|---|
-| UX-1 | Icon Khay ô vuông viền nét đứt, một màu | Chủ dự án yêu cầu 2026-12-22, thay khung ngắm #0F7B6C | — |
+| UX-1 | Icon Khay khung chụp nét mỏng có dấu +, một màu | Chủ dự án yêu cầu 2026-12-22, thay khung ngắm #0F7B6C | — |
 | UX-2 | Thông báo khi mở bản thứ hai | Đã duyệt 2026-12-20: có thông báo | — |

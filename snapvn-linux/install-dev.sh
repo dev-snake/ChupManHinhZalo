@@ -17,6 +17,7 @@ fi
 install -Dm755 "${1:-$here/target/release/snapvn}" "$bin"
 install -Dm644 "$here/data/$id.svg" "$icon"
 install -Dm644 "$here/data/$id-symbolic.svg" "$tray"
+touch "$data/icons/hicolor"   # GNOME thấy mốc mới thì nạp lại icon
 mkdir -p "$(dirname "$desktop")"
 sed "s|@BIN@|$bin|" "$here/data/$id.desktop" > "$desktop"
 echo "Đã cài $bin"

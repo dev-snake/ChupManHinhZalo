@@ -23,37 +23,44 @@ fn copy_into(dst: &mut [u16], s: &str) {
     dst[w.len()] = 0;
 }
 
-/// Ô vuông viền nét đứt cạnh `s` px: mỗi cạnh có hai góc và một vạch giữa.
-fn on_dash(x: i32, y: i32, s: i32, stroke: i32) -> bool {
-    let part = |k: f32| (s as f32 * k / 14.0).round() as i32;
-    let (leg, gap) = (part(3.0), part(2.0));
+/// Khung chụp cạnh `s` px: ba góc vuông, góc trên phải là dấu cộng.
+fn on_mark(x: i32, y: i32, s: i32, stroke: i32) -> bool {
+    if !(0..s).contains(&x) || !(0..s).contains(&y) {
+        return false;
+    }
+    let part = |k: f32| (s as f32 * k).round() as i32;
+    let leg = part(0.35);
+    let mut plus = part(0.46);
+    plus += (plus - stroke) % 2; // để nét nằm đúng giữa dấu cộng
+    let (px, py) = (x - (s - plus), y);
+    let mid = (plus - stroke) / 2..(plus + stroke) / 2;
+    if px >= 0 && py < plus {
+        return mid.contains(&px) || mid.contains(&py);
+    }
     let edge = |a: i32| a < stroke || a >= s - stroke;
-    let dash = |a: i32| {
-        let a = a.min(s - 1 - a); // đối xứng
-        a < leg || a >= leg + gap
-    };
-    let inside = (0..s).contains(&x) && (0..s).contains(&y);
-    inside && ((edge(x) && dash(y)) || (edge(y) && dash(x)))
+    let near = |a: i32| a < leg || a >= s - leg;
+    let top_right = x >= s - leg && y < leg;
+    !top_right && ((edge(x) && near(y)) || (edge(y) && near(x)))
 }
 
-/// Icon một màu, không nền, `n`x`n` BGRA: chỉ có viền nét đứt.
+/// Icon một màu, không nền, `n`x`n` BGRA: chỉ có khung chụp.
 pub fn tray_pixels(n: i32, light: bool) -> Vec<u8> {
     let m = (n as f32 / 16.0).round() as i32;
-    let stroke = (n as f32 / 11.0).round() as i32;
+    let stroke = (n as f32 / 16.0).round() as i32;
     let v = if light { 0 } else { 255 };
     let at = |i| (i % n - m, i / n - m);
     (0..n * n)
         .flat_map(|i| {
             let (x, y) = at(i);
-            [v, v, v, 255 * on_dash(x, y, n - 2 * m, stroke) as u8]
+            [v, v, v, 255 * on_mark(x, y, n - 2 * m, stroke) as u8]
         })
         .collect()
 }
 
-/// Icon cửa sổ: cùng viền nét đứt, màu đen trên ô trắng bo góc, để nhìn rõ trên mọi nền.
+/// Icon cửa sổ: cùng khung chụp, màu đen trên ô trắng bo góc, để nhìn rõ trên mọi nền.
 pub fn app_pixels(n: i32) -> Vec<u8> {
-    let m = (n as f32 / 5.0).round() as i32;
-    let stroke = (n as f32 / 16.0).round().max(1.0) as i32;
+    let m = (n as f32 / 6.0).round() as i32;
+    let stroke = (n as f32 / 20.0).round().max(1.0) as i32;
     let rad = n as f32 / 5.0;
     let far = |a: i32| {
         let a = a as f32 + 0.5;
@@ -63,7 +70,7 @@ pub fn app_pixels(n: i32) -> Vec<u8> {
         .flat_map(|i| {
             let (x, y) = (i % n, i / n);
             let a = (rad + 0.5 - far(x).hypot(far(y))).clamp(0.0, 1.0);
-            let v = if on_dash(x - m, y - m, n - 2 * m, stroke) {
+            let v = if on_mark(x - m, y - m, n - 2 * m, stroke) {
                 0x1F
             } else {
                 0xFF
@@ -204,22 +211,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn dashed_square_is_symmetric_with_open_gaps() {
+    fn frame_has_three_corners_and_a_plus() {
         for n in [16, 20, 24, 32, 48] {
             let px = tray_pixels(n, false);
             let on = |x: i32, y: i32| px[((y * n + x) * 4 + 3) as usize] == 255;
+            let m = (n as f32 / 16.0).round() as i32;
+            let e = n - 1 - m;
+            assert!(on(m, m) && on(m, e) && on(e, e), "ba góc, cỡ {n}");
+            assert!(!on(e, m), "góc trên phải để trống cho dấu cộng, cỡ {n}");
+            assert!(!on(n / 2, e) && !on(m, n / 2), "cạnh hở, cỡ {n}");
+            // Đối xứng qua đường chéo từ góc dưới trái lên góc trên phải.
             for y in 0..n {
                 for x in 0..n {
-                    assert_eq!(on(x, y), on(n - 1 - x, y));
-                    assert_eq!(on(x, y), on(y, x));
+                    assert_eq!(on(x, y), on(n - 1 - y, n - 1 - x), "cỡ {n}");
                 }
             }
-            // Cạnh trên: góc, hở, vạch giữa, hở, góc.
-            let m = (n as f32 / 16.0).round() as i32;
-            let row: Vec<bool> = (0..n).map(|x| on(x, m)).collect();
-            let runs = row.windows(2).filter(|w| !w[0] && w[1]).count();
-            assert_eq!(runs, 3, "cỡ {n}");
-            assert!(!on(n / 2, n / 2));
         }
     }
 }
